@@ -33,6 +33,7 @@ export default function Agregar() {
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(null)
   const campoMonto = useRef(null)
+  const enviando = useRef(false) // dos toques en el mismo instante no mandan dos viajes
   useEffect(() => { setTimeout(() => campoMonto.current?.focus(), 250) }, [])
 
   const valor = aNumero(monto)
@@ -41,7 +42,8 @@ export default function Agregar() {
 
   const guardar = async (e) => {
     e?.preventDefault()
-    if (!valido || guardando) return
+    if (!valido || guardando || enviando.current) return
+    enviando.current = true
     setGuardando(true); setError('')
     try {
       const descripcion = desc.trim() || (tipo === 'ingreso' ? 'Depósito' : '')
@@ -52,7 +54,7 @@ export default function Agregar() {
       setTimeout(() => navigate('/', { replace: true }), 1500)
     } catch (err) {
       setError(err.response?.status === 401 ? '' : 'No se pudo guardar. Revisa el internet e inténtalo otra vez.')
-      setGuardando(false)
+      setGuardando(false); enviando.current = false
     }
   }
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { createTransaction, deleteTransaction, updateTransaction } from '../services/api'
 import { aNumero, formato, limpiarMonto, soles } from '../lib/dinero'
@@ -16,6 +16,7 @@ export default function Historial() {
   const [filtro, setFiltro] = useState('all')
   const [editando, setEditando] = useState(null)
   const [borrando, setBorrando] = useState(null)
+  const ocupado = useRef(false)
 
   const lista = useMemo(() => (movs ?? [])
     .filter((t) => filtro === 'all' || t.type === filtro)
@@ -36,6 +37,8 @@ export default function Historial() {
   }, [lista])
 
   const borrar = useCallback(async () => {
+    if (!borrando || ocupado.current) return
+    ocupado.current = true
     const t = borrando; setBorrando(null)
     try {
       await deleteTransaction(t.id); recargar()
@@ -47,6 +50,7 @@ export default function Historial() {
         },
       })
     } catch { mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo eliminar', detalle: 'Revisa el internet e inténtalo otra vez.', dura: 4000 }) }
+    finally { ocupado.current = false }
   }, [borrando, recargar, mostrarAviso])
 
   const contador = filtro === 'gasto' ? plural(lista.length, 'viaje', 'viajes') : filtro === 'ingreso' ? plural(lista.length, 'depósito', 'depósitos') : plural(lista.length, 'movimiento', 'movimientos')
@@ -122,13 +126,15 @@ function Editar({ t, onListo, onCancelar }) {
   const [dia, setDia] = useState(diaDe(t.date))
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
+  const enviando = useRef(false)
   const valor = aNumero(monto)
   const valido = valor > 0 && valor <= MAX_MONTO && (t.type !== 'gasto' || desc.trim().length >= 3)
   const guardar = async () => {
-    if (!valido || guardando) return
+    if (!valido || guardando || enviando.current) return
+    enviando.current = true
     setGuardando(true); setError('')
     try { await updateTransaction(t.id, { amount: Math.round(valor * 100) / 100, description: desc.trim() || (t.type === 'ingreso' ? 'Depósito' : ''), date: paraGuardar(dia) }); onListo() }
-    catch { setError('No se pudo guardar. Inténtalo otra vez.'); setGuardando(false) }
+    catch { setError('No se pudo guardar. Inténtalo otra vez.'); setGuardando(false); enviando.current = false }
   }
   return (
     <>

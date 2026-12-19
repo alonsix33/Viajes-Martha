@@ -140,11 +140,12 @@ const startServer = async () => {
 // Handle graceful shutdown
 process.on('SIGTERM', async () => {
   console.log('SIGTERM received, shutting down gracefully...');
-  httpServer.close(async () => {
-    console.log('HTTP server closed');
-    await pool.end();
-    process.exit(0);
-  });
+  // Primero se cortan las conexiones del tiempo real: los teléfonos se reconectan
+  // al servidor nuevo. Sin esto, close() esperaba para siempre a los websockets.
+  io.close();
+  const salir = async () => { try { await pool.end(); } catch {} process.exit(0); };
+  httpServer.close(() => { console.log('HTTP server closed'); salir(); });
+  setTimeout(salir, 5000).unref();
 });
 
 startServer();

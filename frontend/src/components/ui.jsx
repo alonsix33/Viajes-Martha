@@ -128,7 +128,7 @@ export function Avisos() {
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [aviso]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!aviso) return null
-  const accion = () => { aviso.onAccion?.(); setSaliendo(true); setTimeout(cerrarAviso, 260) }
+  const accion = () => { if (saliendo) return; aviso.onAccion?.(); setSaliendo(true); setTimeout(cerrarAviso, 260) }
   return (
     <div className={`aviso ${aviso.lugar ?? 'abajo'} ${saliendo ? 'saliendo' : ''}`} role="status" aria-live="polite" key={aviso.id}>
       <span className="ic"><Icono nombre={aviso.icono ?? 'check'} tam={22} peso="bold" /></span>

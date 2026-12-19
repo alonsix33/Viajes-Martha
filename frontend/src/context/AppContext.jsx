@@ -92,10 +92,11 @@ export const AppProvider = ({ children }) => {
     const visible = () => { if (document.visibilityState === 'visible') recargar() }
     document.addEventListener('visibilitychange', visible)
     window.addEventListener('online', recargar)
+    window.addEventListener('pageshow', recargar) // volver desde la memoria del navegador
     return () => {
       clearTimeout(t)
       s.off('transaction:created', c); s.off('transaction:updated', u); s.off('transaction:deleted', d); s.off('connect', recargar)
-      document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', recargar)
+      document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', recargar); window.removeEventListener('pageshow', recargar)
     }
     // recargar cambia con movs; la suscripción se arma una vez por sesión
     // eslint-disable-next-line react-hooks/exhaustive-deps
