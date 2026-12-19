@@ -2,13 +2,13 @@
 <html lang="es-PE">
   <head>
     <meta charset="UTF-8" />
-    <!-- viewport-fit=cover: la cabecera turquesa llega hasta arriba y se respetan las áreas seguras del iPhone -->
+    <!-- viewport-fit=cover: se respetan las áreas seguras del iPhone (abajo, la barra de inicio) -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="Saldo, viajes y depósitos de Taxi Martha" />
     <meta name="theme-color" content="#0891B2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- Sin black-translucent: desde iOS 26.1 se dibuja con un velo encima. La barra toma el color de arriba de la página. -->
     <meta name="apple-mobile-web-app-title" content="Taxi Martha" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

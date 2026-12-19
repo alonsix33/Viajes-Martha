@@ -37,10 +37,10 @@ html.dark {
    interfaz, sin zoom por doble toque. En los campos sí se puede escribir y seleccionar. */
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-html { background: var(--fondo); -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; } /* como en Electra: en iOS el que rebota es html, no body */
+html { background: var(--barra-estado, var(--fondo)); -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; } /* como en Electra: en iOS el que rebota es html, no body */
 /* El documento no se desplaza ni rebota: cada pantalla vive en el marco, del alto exacto visible */
 html, body, #root { height: 100%; overflow: hidden; }
-body { margin: 0; position: fixed; inset: 0; background: var(--fondo); color: var(--tinta); font-family: 'Geist Variable', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 16px; overscroll-behavior: none; }
+body { margin: 0; position: fixed; inset: 0; background: var(--barra-estado, var(--fondo)); color: var(--tinta); font-family: 'Geist Variable', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 16px; overscroll-behavior: none; }
 /* --alto y --vv-top los fija main.jsx con visualViewport: con el teclado abierto, el marco mide
    solo lo visible, así lo de abajo (Guardar, las hojas, los avisos) queda encima del teclado.
    El transform hace que todo lo position:fixed de adentro se ubique respecto del marco. */
@@ -118,10 +118,11 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 .gris { color: var(--gris); }
 
 /* ── Botones ── */
-.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 0 18px; border-radius: var(--r-ctl); font-size: 18px; font-weight: 600; width: 100%; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 0 18px; border-radius: 999px; white-space: nowrap; font-size: 18px; font-weight: 600; width: 100%; }
 .btn-pri { color: #fff; background: linear-gradient(180deg, var(--m2), var(--m3)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), var(--n2); }
 .btn-pri:active { box-shadow: inset 0 2px 6px rgba(5,40,48,.35), 0 1px 2px rgba(11,78,92,.15); }
-.btn-sec { background: var(--sup); color: var(--tinta); box-shadow: var(--n1); }
+.btn-sec { background: var(--sup); color: var(--tinta); box-shadow: 0 0 0 1px rgba(13,30,36,.06), 0 10px 24px -14px rgba(5,40,48,.35); }
+html.dark .btn-sec { box-shadow: 0 0 0 1px rgba(234,244,246,.09), 0 10px 24px -14px rgba(0,0,0,.9); }
 .btn-sec:active { background: var(--sup-2); box-shadow: inset 0 0 0 1px rgba(11,78,92,.1), inset 0 2px 5px rgba(11,78,92,.12); }
 .btn-sec svg { color: var(--t700); }
 .btn-rojo { color: #fff; background: linear-gradient(180deg, #D24537, #B42F24); box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 14px 24px -14px rgba(180,47,36,.6); }
@@ -200,7 +201,10 @@ html.dark .asa { background: rgba(234,244,246,.25); }
 .interruptor.on { background: var(--m2); } .interruptor.on::after { transform: translateX(20px); }
 .vacio { text-align: center; padding: 40px 24px; } .vacio .ic { width: 64px; height: 64px; border-radius: 20px; margin: 0 auto; display: grid; place-items: center; background: var(--t50); color: var(--t700); }
 .vacio .t1 { font-size: 19px; font-weight: 620; margin-top: 14px; } .vacio .t2 { font-size: 16px; color: var(--gris); margin-top: 6px; line-height: 1.45; }
-.barra-inf { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 18px calc(14px + var(--sup-abajo)); background: var(--fondo); box-shadow: 0 -1px 0 var(--linea); }
+/* Botones flotantes en píldoras separadas: sin franja de fondo ni línea divisoria */
+.barra-inf { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; padding: 12px 18px var(--nav-abajo); pointer-events: none; }
+.barra-inf .btn { pointer-events: auto; }
+.barra-inf .btn-pri:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px -12px rgba(5,60,72,.55), 0 2px 6px -2px rgba(5,40,48,.25); }
 
 /* Entrada por partes, solo al abrir una pantalla */
 .entra { animation: subeSuave 420ms var(--llega) both; } .entra-2 { animation-delay: 70ms; } .entra-3 { animation-delay: 140ms; }

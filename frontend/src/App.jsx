@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppProvider, useApp } from './context/AppContext'
 import Entrada from './components/Entrada'
@@ -11,6 +11,15 @@ import { Avisos } from './components/ui'
 function Rutas() {
   const { isAuthenticated, isAdmin } = useApp()
   const { pathname } = useLocation()
+  const { isDark } = useApp()
+  // La barra de estado del iPhone toma el color de lo de arriba de la pantalla: turquesa donde hay
+  // cabecera turquesa, el fondo donde no. En iOS 26 se muestrea de la página; theme-color para los demás.
+  const conCabecera = !isAuthenticated || pathname === '/' || pathname === '/history'
+  useEffect(() => {
+    const color = conCabecera ? (isDark ? '#0A6478' : '#0896B3') : (isDark ? '#000000' : '#F1F5F6')
+    document.documentElement.style.setProperty('--barra-estado', color)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
+  }, [conCabecera, isDark])
   // Cada pantalla tiene su propio desplazamiento y se crea de nuevo al entrar: siempre parte arriba
   // (antes heredaba lo bajado en la anterior)
   if (!isAuthenticated) return <div className="desliza" key="entrada"><Entrada /></div>
