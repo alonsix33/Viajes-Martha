@@ -43,6 +43,7 @@ input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-ca
 html { background: var(--fondo); -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; }
 body { margin: 0; min-height: 100%; background: var(--fondo); color: var(--tinta); font-family: 'Geist Variable', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 16px; overscroll-behavior: none; }
 :root { --alto-pantalla: 100vh; --teclado: 0px; }
+.tinte-arriba { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px); background-color: var(--barra-estado, var(--fondo)); z-index: 35; pointer-events: none; }
 @supports (height: 100dvh) { :root { --alto-pantalla: 100dvh; } }
 .marco { position: relative; min-height: var(--alto-pantalla); background: var(--fondo); }
 .desliza { min-height: var(--alto-pantalla); display: flex; flex-direction: column; }
