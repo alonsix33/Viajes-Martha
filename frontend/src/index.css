@@ -10,7 +10,7 @@
  */
 :root {
   --t50: #ECFAFC; --t100: #CFF3F8; --t500: #06B6D4; --t600: #0891B2; --t700: #0B7C93; --t800: #0A6779;
-  --m1: #0AA3BF; --m2: #0891B2; --m3: #0B7C93; /* marca: no cambian en modo oscuro */
+  --m1: #0896B3; --m2: #0891B2; --m3: #0B7C93; /* marca: no cambian en modo oscuro */
   --rojo: #C2362B; --rojo-50: #FDEEEC; --verde: #0E8A67;
   --tinta: #0D1E24; --tinta-2: #34484F; --gris: #5A6C72; --gris-3: #8C9CA1; --linea: rgba(13,30,36,.08);
   --fondo: #F1F5F6; --sup: #FFFFFF; --sup-2: #F6F9FA; --sup-3: #E9EFF1;
@@ -43,6 +43,7 @@ a { color: inherit; text-decoration: none; }
 input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfocar */
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--t600); outline-offset: 2px; }
+.caja input:focus-visible, .caja textarea:focus-visible { outline: none; } /* la caja ya marca el foco */
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ── Montos como tipografía ── */
@@ -65,10 +66,10 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 .tope { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .bico { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; flex: none; }
 .turquesa .bico.vidrio { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-.saludo { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
-.claro { color: #DDF4F8; }
+.saludo { font-size: clamp(19px, 5.6vw, 22px); font-weight: 650; letter-spacing: -.01em; }
+.claro { color: #fff; } /* antes #DDF4F8: 2,6:1 sobre el turquesa claro */
 .saldo .rot { font-size: 16px; font-weight: 500; }
-.cifra-saldo { font-family: 'Golos Text Variable', 'Geist Variable', -apple-system, sans-serif; font-size: clamp(38px, 13.4vw, 54px); font-weight: 640; line-height: 1; margin-top: 8px; text-shadow: 0 1px 0 rgba(5,40,48,.12); }
+.cifra-saldo { font-family: 'Golos Text Variable', 'Geist Variable', -apple-system, sans-serif; font-size: clamp(32px, 12.4vw, 54px); font-weight: 640; line-height: 1; margin-top: 8px; text-shadow: 0 1px 0 rgba(5,40,48,.12); }
 .cifra-saldo .sim { font-size: .5em; vertical-align: .12em; margin-right: .18em; color: #D4F1F6; }
 .cifra-saldo .cent { font-size: .56em; font-weight: 560; color: #D4F1F6; }
 .titulo-h { font-size: 21px; font-weight: 650; } .sub-h { font-size: 15.5px; }
@@ -84,7 +85,7 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 .rot2 { font-size: clamp(14px, 4.2vw, 15.5px); color: var(--gris); font-weight: 500; display: flex; align-items: center; gap: 7px; min-width: 0; }
 .pico { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; flex: none; }
 .pico.dep, .tipo.dep { background: var(--t50); color: var(--t700); } .pico.gas, .tipo.gas { background: var(--rojo-50); color: var(--rojo); } .pico.neu { background: var(--sup-2); color: var(--tinta-2); }
-.val { font-size: clamp(21px, 7vw, 27px); font-weight: 640; margin-top: 10px; }
+.val { font-size: clamp(18px, 6.2vw, 27px); font-weight: 640; margin-top: 10px; }
 .tipo { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; flex: none; }
 .h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; margin: 26px 0 12px; }
 .gris { color: var(--gris); }
@@ -107,7 +108,7 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 
 /* ── Filtros ── */
 .filtros { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-.filtro { min-height: 44px; padding: 0 15px; border-radius: var(--r-chip); display: grid; place-items: center; font-size: 16px; font-weight: 560; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); color: #fff; }
+.filtro { min-height: 44px; padding: 0 15px; border-radius: var(--r-chip); display: grid; place-items: center; font-size: 16px; font-weight: 560; background: rgba(5,60,72,.22); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: #fff; }
 .filtro[aria-pressed='true'] { background: #fff; color: var(--t800); box-shadow: 0 4px 10px -4px rgba(5,40,48,.4); }
 
 /* ── Filas de movimientos ── */
@@ -188,4 +189,5 @@ html.dark .asa { background: rgba(234,244,246,.25); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
   .listo .circ path { stroke-dashoffset: 0; }
+  .esq { animation: none !important; opacity: .8; } /* un ciclo de 1 ms parpadeaba como estroboscopio */
 }

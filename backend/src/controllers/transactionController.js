@@ -32,17 +32,20 @@ export const getTransactionById = async (req, res) => {
 export const createTransaction = async (req, res) => {
   try {
     const { type, amount, description, date } = req.body ?? {}
+    // «Deshacer» devuelve un movimiento que ya existía: no se le exigen las reglas de lo nuevo
+    // (viajes antiguos con descripción corta o de antes de 2020), y Marta no recibe «Se depositó».
+    const restaurado = req.body?.restaurado === true
     if (type !== 'ingreso' && type !== 'gasto') return res.status(400).json({ error: 'Tipo debe ser "ingreso" o "gasto"' })
     const monto = montoValido(amount)
     if (monto === null) return res.status(400).json({ error: 'El monto debe ser mayor a 0 y menor a 100,000' })
     const desc = descValida(description)
     if (desc === null) return res.status(400).json({ error: 'Descripción inválida' })
-    if (type === 'gasto' && desc.length < 3) return res.status(400).json({ error: 'Describe el viaje (mínimo 3 letras)' })
-    const fecha = fechaValida(date)
+    if (type === 'gasto' && desc.length < 3 && !restaurado) return res.status(400).json({ error: 'Describe el viaje (mínimo 3 letras)' })
+    const fecha = fechaValida(date, restaurado ? '1990-01-01' : undefined)
     if (fecha === null) return res.status(400).json({ error: 'Fecha inválida' })
     const r = await pool.query('INSERT INTO transactions (type, amount, description, date) VALUES ($1, $2, $3, $4) RETURNING *',
       [type, monto, desc || (type === 'ingreso' ? 'Depósito' : desc), fecha ?? mediodiaLima()])
-    emitir(req, 'transaction:created', r.rows[0])
+    emitir(req, 'transaction:created', restaurado ? { ...r.rows[0], restaurado: true } : r.rows[0])
     res.status(201).json(r.rows[0])
   } catch (e) { console.error('Error creando movimiento:', e.message); res.status(500).json({ error: 'Error al crear transacción' }) }
 }

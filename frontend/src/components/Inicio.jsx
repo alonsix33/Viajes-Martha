@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { textoAlcance } from '../lib/alcance'
 import { aNumero } from '../lib/dinero'
-import { diaDe, diaMes, horaCorta, mesAnio, saludo } from '../lib/lima'
+import { diaDe, diaMes, mesAnio, saludo, textoGuardado } from '../lib/lima'
 import { Icono, Monto, Saldo } from './ui'
 
 export default function Inicio() {
@@ -34,7 +34,7 @@ export default function Inicio() {
         {estado === 'sin-conexion' && datos && (
           <div className="tj nota entra" style={{ marginBottom: 14 }}>
             <span className="ic ambar"><Icono nombre="sinRed" peso="bold" /></span>
-            <div><div className="t1">Sin conexión</div><div className="t2">Lo que ves es de las {horaCorta(new Date(guardadoEn))}. Se actualiza solo al volver la señal.</div></div>
+            <div><div className="t1">Sin conexión</div><div className="t2">{textoGuardado(guardadoEn)} Se actualiza solo al volver la señal.</div></div>
           </div>
         )}
         {estado === 'error' && !datos && (
@@ -48,7 +48,7 @@ export default function Inicio() {
           <>
             <Alcance datos={datos} />
             <section className="entra entra-2">
-              <div className="secc"><h2 className="mes" style={{ margin: 0 }}>{mesAnio(datos.hoy)}</h2><span className="pildora">Este mes</span></div>
+              <div className="secc"><h2 className="mes" style={{ margin: 0 }}>{mesAnio(datos.hoy)}</h2></div>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 10, marginTop: 12 }}>
                 <div className="tj" style={{ padding: '15px 15px 16px' }}>
                   <div className="rot2"><span className="pico dep"><Icono nombre="sube" tam={17} peso="bold" /></span>Depositado</div>

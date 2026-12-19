@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext'
 import { verifyPin } from '../services/api'
 import { Icono } from './ui'
 
+const plazo = (hasta) => { const m = Math.max(1, Math.ceil((hasta - Date.now()) / 60000)); return m === 1 ? '1 minuto' : `${m} minutos` }
 const CLAVE_BLOQUEO = 'taxi_martha_pin_bloqueo'
 const MAX_INTENTOS = 3, BLOQUEO_MS = 5 * 60 * 1000
 
@@ -23,14 +24,14 @@ export default function Entrada() {
   useEffect(() => {
     if (!bloqueado) return undefined
     const t = setInterval(() => setBloqueo(leerBloqueo()), 15000)
-    return () => clearInterval(t)
+    return () => { clearInterval(t); setError('') } // al desbloquearse, el aviso se va
   }, [bloqueado])
 
   const fallo = (msg) => {
     const b = leerBloqueo(); b.fallos += 1
     if (b.fallos >= MAX_INTENTOS) { b.hasta = Date.now() + BLOQUEO_MS; b.fallos = 0 }
     localStorage.setItem(CLAVE_BLOQUEO, JSON.stringify(b)); setBloqueo(b)
-    setError(b.hasta > Date.now() ? 'Demasiados intentos. Prueba de nuevo en 5 minutos.' : msg(MAX_INTENTOS - b.fallos))
+    setError(b.hasta > Date.now() ? '' : msg(MAX_INTENTOS - b.fallos))
     setPin('')
     // El teclado sigue abierto para volver a intentar
     setTimeout(() => campo.current?.focus(), 30)
@@ -88,7 +89,7 @@ export default function Entrada() {
                 style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', fontSize: 16 }} />
             </label>
             <div role="alert" style={{ minHeight: 24, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', color: 'var(--rojo)', fontSize: 16, fontWeight: 560, textAlign: 'center' }}>
-              {error && <><Icono nombre="alerta" tam={20} peso="bold" />{error}</>}
+              {(bloqueado || error) && <><Icono nombre="alerta" tam={20} peso="bold" />{bloqueado ? `Demasiados intentos. Prueba de nuevo en ${plazo(bloqueo.hasta)}.` : error}</>}
             </div>
             <button type="submit" className="pulsable btn btn-pri" style={{ marginTop: 10 }} disabled={pin.length !== 6 || bloqueado || cargando}>
               {cargando ? 'Revisando…' : 'Ingresar'}

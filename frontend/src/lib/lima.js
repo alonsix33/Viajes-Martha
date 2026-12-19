@@ -58,3 +58,12 @@ export const diaConHoy = (dia, hoy = hoyLima()) => {
 }
 /** Hora corta de Lima para «lo que ves es de las 9:40 a. m.» */
 export const horaCorta = (fecha) => new Intl.DateTimeFormat('es-PE', { timeZone: ZONA, hour: 'numeric', minute: '2-digit', hour12: true }).format(fecha)
+
+/** «Lo que ves es de las 7:30 p. m.» solo si es de hoy; si no, con el día (antes parecía de hoy). */
+export function textoGuardado(en, ahora = new Date()) {
+  const d = new Date(en), dia = hoyLima(d), hoy = hoyLima(ahora)
+  const hora = horaCorta(d).replace(/\.$/, '')
+  const ayer = hoyLima(new Date(ahora.getTime() - 864e5))
+  const cuando = dia === hoy ? `de las ${hora}` : dia === ayer ? `de ayer a las ${hora}` : `del ${diaMes(dia)}`
+  return `Lo que ves es ${cuando}.`
+}

@@ -7,7 +7,9 @@ describe('montos', () => {
   it('separador de miles y dos decimales', () => { expect(formato(2505)).toBe('2,505.00'); expect(soles(-42.5)).toBe('−S/\u00A042.50') })
   it('piezas para la tipografía del saldo', () => { expect(piezas('2505.5')).toEqual({ negativo: false, entero: '2,505', cent: '50' }) })
   it('el campo de monto acepta coma y corta a dos decimales', () => {
-    expect(limpiarMonto('12,505')).toBe('12.50'); expect(limpiarMonto('0017')).toBe('17'); expect(limpiarMonto('1.2.3')).toBe('1.23'); expect(limpiarMonto('S/ 9')).toBe('9')
+    expect(limpiarMonto('12,50')).toBe('12.50'); expect(limpiarMonto('12,5')).toBe('12.5'); expect(limpiarMonto('1.234')).toBe('1.23'); expect(limpiarMonto('0017')).toBe('17'); expect(limpiarMonto('1.2.3')).toBe('1.23'); expect(limpiarMonto('S/ 9')).toBe('9')
+    // pegado del banco: la coma es de miles
+    expect(limpiarMonto('S/ 1,200.00')).toBe('1200.00'); expect(limpiarMonto('1,234.50')).toBe('1234.50'); expect(limpiarMonto('1,200')).toBe('1200'); expect(limpiarMonto('12,345,678')).toBe('12345678')
   })
 })
 describe('historial en CSV (antes estaba roto)', () => {
@@ -20,6 +22,9 @@ describe('historial en CSV (antes estaba roto)', () => {
   })
   it('una descripción que parece fórmula no se ejecuta en Excel', () => {
     expect(historialCsv([{ date: '2026-12-18', type: 'gasto', amount: 5, description: '=HYPERLINK("x")' }])).toContain('"\'=HYPERLINK(""x"")"')
+    for (const f of ['+1', '-2', '@x']) {
+      expect(historialCsv([{ date: '2026-12-18', type: 'gasto', amount: 5, description: f }])).toContain(`"'${f}"`)
+    }
   })
   it('el nombre lleva el día de Lima', () => { expect(nombreCsv('2026-12-19')).toBe('taxi-martha-2026-12-19.csv') })
 })

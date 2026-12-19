@@ -30,7 +30,8 @@ export default function Ajustes() {
       mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo descargar', detalle: 'Revisa el internet e inténtalo otra vez.', dura: 4000 })
     } finally { setDescargando(false) }
   }
-  const ultimaTexto = !ultima ? 'Última vez: nunca' : ultima.length === 10 ? (ultima === hoyLima() ? 'Última vez: hoy' : `Última vez: ${diaMes(ultima)}`) : 'Última vez: antes de la versión nueva'
+  // Se guarda en cada teléfono: lo dice, para que Martha no lea «nunca» si Alonso ya descargó
+  const ultimaTexto = ultima?.length === 10 ? `En este teléfono: ${ultima === hoyLima() ? 'hoy' : diaMes(ultima)}` : 'Un archivo para Excel con todos los movimientos'
 
   return (
     <div style={{ minHeight: '100vh' }}>
@@ -49,8 +50,7 @@ export default function Ajustes() {
         </Grupo>
         {isAdmin && (
           <Grupo titulo="Seguridad">
-            <button type="button" className="fila-pulsable sep" style={fila} onClick={() => setPin(true)}><Ic n="candado" /><Textos t1="Cambiar PIN" t2="Para entrar como Alonso" /><Ir /></button>
-            <button type="button" className="fila-pulsable sep" style={fila} onClick={logout}><Ic n="salir" rojo /><Textos t1="Cerrar sesión" /><Ir /></button>
+            <button type="button" className="fila-pulsable" style={fila} onClick={() => setPin(true)}><Ic n="candado" /><Textos t1="Cambiar PIN" t2="Para entrar como Alonso" /><Ir /></button>
           </Grupo>
         )}
         <Grupo titulo="Datos">
@@ -78,7 +78,7 @@ function CambiarPin({ onCerrar }) {
     if (f.nuevo === f.actual) { setError('El PIN nuevo es igual al actual.'); return }
     setGuardando(true); setError('')
     try { await updatePin(f.actual, f.nuevo); setListo(true); setTimeout(onCerrar, 2000) }
-    catch (e) { setError(e.response?.status === 401 ? 'El PIN actual no es correcto.' : e.response?.status === 429 ? 'Demasiados intentos. Prueba en unos minutos.' : 'No se pudo guardar. Inténtalo otra vez.'); setGuardando(false) }
+    catch (e) { setError(e.response?.status === 403 ? 'El PIN actual no es correcto.' : e.response?.status === 429 ? 'Demasiados intentos. Prueba en unos minutos.' : 'No se pudo guardar. Inténtalo otra vez.'); setGuardando(false) }
   }
   if (listo) return <Listo titulo="PIN actualizado" detalle="Úsalo la próxima vez que entres como Alonso." />
   const campo = (k, t, ph) => (

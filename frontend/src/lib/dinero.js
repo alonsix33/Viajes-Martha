@@ -15,7 +15,10 @@ export const soles = (v) => `${aNumero(v) < 0 ? '−' : ''}S/\u00A0${formato(v)}
 
 /** Lo que se escribe en el campo de monto: acepta coma o punto, máximo dos decimales. */
 export const limpiarMonto = (texto) => {
-  let t = String(texto).replace(',', '.').replace(/[^\d.]/g, '')
+  let t = String(texto)
+  // Pegado del banco o de Yape: «1,200.00» o «1,200» llevan la coma de miles, no de decimales
+  if (/\d,\d{3}(\D|$)/.test(t) && (t.includes('.') || !/,\d{1,2}$/.test(t))) t = t.replace(/,/g, '')
+  t = t.replace(',', '.').replace(/[^\d.]/g, '')
   const i = t.indexOf('.')
   if (i !== -1) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, '').slice(0, 2)
   return t.replace(/^0+(?=\d)/, '')

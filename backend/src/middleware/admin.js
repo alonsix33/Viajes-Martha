@@ -27,15 +27,20 @@ export async function exigirAdmin(req, res, next) {
   }
 }
 
-/** Límite de intentos de PIN por IP: 5 fallos en 15 minutos. En memoria: basta para una app de dos personas. */
+/**
+ * Límite de intentos de PIN por IP: 5 en 15 minutos. En memoria: basta para una app de dos personas.
+ * El intento se anota AL ENTRAR (antes se anotaba al fallar, después de revisar el PIN, y una
+ * ráfaga en paralelo pasaba entera el chequeo); un PIN correcto borra la cuenta.
+ */
 const fallos = new Map()
 const VENTANA = 15 * 60 * 1000, MAX = 5
 export function limiteIntentos(req, res, next) {
   const ip = req.ip || 'sin-ip', ahora = Date.now()
   const lista = (fallos.get(ip) || []).filter((t) => ahora - t < VENTANA)
-  fallos.set(ip, lista)
-  if (lista.length >= MAX) return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' })
-  req.registrarFallo = () => { lista.push(ahora); fallos.set(ip, lista) }
+  if (lista.length >= MAX) { fallos.set(ip, lista); return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' }) }
+  lista.push(ahora); fallos.set(ip, lista)
   req.limpiarFallos = () => fallos.delete(ip)
   next()
 }
+// Que el mapa no crezca para siempre con IPs viejas
+setInterval(() => { const ahora = Date.now(); for (const [ip, l] of fallos) if (!l.some((t) => ahora - t < VENTANA)) fallos.delete(ip) }, VENTANA).unref()

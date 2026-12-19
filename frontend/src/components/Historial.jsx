@@ -45,7 +45,7 @@ export default function Historial() {
       mostrarAviso({
         lugar: 'abajo', icono: 'borrar', titulo: t.type === 'gasto' ? 'Viaje eliminado' : 'Depósito eliminado', detalle: `${nombre(t)} · ${soles(t.amount)}`, accion: 'Deshacer', dura: 5000,
         onAccion: async () => {
-          try { await createTransaction({ type: t.type, amount: aNumero(t.amount), description: t.description ?? '', date: paraGuardar(diaDe(t.date)) }); recargar() }
+          try { await createTransaction({ type: t.type, amount: aNumero(t.amount), description: t.description ?? '', date: paraGuardar(diaDe(t.date)), restaurado: true }); recargar() }
           catch { mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo deshacer', detalle: 'Revisa el internet y vuelve a anotarlo.', dura: 4000 }) }
         },
       })
@@ -140,7 +140,8 @@ function Editar({ t, onListo, onCancelar }) {
     <>
       <h3>{t.type === 'gasto' ? 'Editar viaje' : 'Editar depósito'}</h3>
       <div className="campo"><label htmlFor="e-monto">Monto</label><div className="caja"><span className="pre">S/</span><input id="e-monto" inputMode="decimal" value={monto} onChange={(e) => setMonto(limpiarMonto(e.target.value))} /></div></div>
-      <div className="campo"><label htmlFor="e-desc">{t.type === 'gasto' ? '¿A dónde fue?' : 'Nota (opcional)'}</label><div className="caja"><input id="e-desc" maxLength={120} value={desc} onChange={(e) => setDesc(e.target.value)} /></div></div>
+      <div className="campo"><label htmlFor="e-desc">{t.type === 'gasto' ? '¿A dónde fue?' : 'Nota (opcional)'}</label><div className="caja"><input id="e-desc" maxLength={120} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+        {t.type === 'gasto' && desc.trim().length < 3 && <div className="ayuda">Escribe a dónde fue (3 letras o más) para poder guardar.</div>}</div>
       <div className="campo"><label htmlFor="e-fecha">Fecha</label><CampoFecha id="e-fecha" dia={dia} onCambiar={setDia} /></div>
       {error && <div role="alert" style={{ color: 'var(--rojo)', fontSize: 15.5, marginTop: 12 }}>{error}</div>}
       <div className="dos-btn" style={{ marginTop: 20 }}>

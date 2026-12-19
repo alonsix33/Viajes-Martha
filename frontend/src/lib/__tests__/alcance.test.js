@@ -30,4 +30,26 @@ describe('«Alcanza para»: casos límite', () => {
   it('números grandes, redondeados hacia abajo y legibles', () => {
     expect(ver(300, base)).toBe('unos 35 viajes'); expect(ver(1000, base)).toBe('unos 110 viajes'); expect(ver(50000, base)).toBe('más de 5,000 viajes')
   })
+  it('tendencia: con solo 4 viajes recientes no se declara', () => {
+    const r = alcance(200, [...serie(4, 3, 20, 1), ...serie(20, 3, 8, 25)], HOY)
+    expect(r.tendencia).toBe(0)
+  })
+  it('tendencia: con solo 4 viajes en la ventana anterior no se declara', () => {
+    const r = alcance(200, [...serie(10, 2, 20, 1), ...serie(4, 5, 8, 25)], HOY)
+    expect(r.tendencia).toBe(0)
+  })
+  it('tendencia: una subida del 5 % no mueve el costo; una del 25 % sí', () => {
+    const pesado = (x) => x.reduce((s, v) => s + v.monto * Math.pow(0.5, (Date.UTC(2026, 11, 18) - Date.parse(v.dia)) / 864e5 / 30), 0) / x.reduce((s, v) => s + Math.pow(0.5, (Date.UTC(2026, 11, 18) - Date.parse(v.dia)) / 864e5 / 30), 0)
+    const poco = [...serie(10, 2, 10.5, 1), ...serie(20, 3, 10, 25)]
+    const r = alcance(200, poco, HOY)
+    expect(r.tendencia).toBeCloseTo(0.05, 5); expect(r.costo).toBeCloseTo(pesado(poco), 9)
+    const mucho = [...serie(10, 2, 12.5, 1), ...serie(20, 3, 10, 25)]
+    expect(alcance(200, mucho, HOY).costo).toBeGreaterThan(pesado(mucho) + 0.1)
+  })
+  it('un viaje caro suelto (aeropuerto ida y vuelta) no se toma como tendencia', () => {
+    const r = alcance(100, [{ monto: 45, dia: d(2) }, { monto: 45, dia: d(3) }, ...base], HOY)
+    expect(Math.abs(r.tendencia)).toBeLessThan(0.1); expect(r.viajes).toBe(10)
+    expect(Math.abs(alcance(100, [{ monto: 17, dia: d(1) }, { monto: 20, dia: d(1) }, ...base], HOY).tendencia)).toBeLessThan(0.1)
+  })
+  it('29 viajes se redondea a 25, no a 30', () => expect(textoAlcance({ suficiente: true, viajes: 29 }, 100)).toBe('unos 25 viajes'))
 })

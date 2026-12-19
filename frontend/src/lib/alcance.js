@@ -5,11 +5,11 @@
  * 2. Un viaje caro y suelto (el dentista, el aeropuerto) se recorta a 1,6 veces el viaje
  *    típico (mediana ponderada): cuenta, pero no manda.
  * 3. Tendencia por ventanas, no por viajes sueltos: se compara el viaje típico (promedio
- *    sin el 20 % de cada extremo) de los últimos 21 días con el de los 21 a 90 anteriores.
+ *    de los montos ya recortados, sin el 25 % de cada extremo) de los últimos 21 días con el de los 21 a 90 anteriores.
  *    Solo si las dos ventanas tienen al menos 5 viajes y la diferencia pasa del 10 %, el
  *    costo se mueve hacia el precio de ahora (mitad y mitad).
  * Días de Lima («AAAA-MM-DD»). Se ignoran montos ≤ 0 y fechas futuras.
- * Probado con 18 casos límite (lib/__tests__/alcance.test.js).
+ * Casos límite en lib/__tests__/alcance.test.js.
  */
 const MEDIA_VIDA = 30, TOPE = 1.6, VENTANA = 21, PREVIA = 90, MINIMO = 5, UMBRAL = 0.1
 const num = (dia) => { const [y, m, d] = dia.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5) }
@@ -20,7 +20,7 @@ function medianaPonderada(xs) {
   return o[o.length - 1].v
 }
 function centro(xs) {
-  const o = xs.map((x) => x.v).sort((a, b) => a - b); const k = Math.floor(o.length * 0.2)
+  const o = xs.map((x) => x.v).sort((a, b) => a - b); const k = Math.floor(o.length * 0.25)
   const m = o.slice(k, o.length - k); return m.reduce((s, v) => s + v, 0) / m.length
 }
 
@@ -35,7 +35,7 @@ export function alcance(saldo, viajes, hoy) {
   const rec = xs.map((x) => ({ ...x, v: Math.min(x.v, tope) }))
   const pesos = rec.reduce((s, x) => s + x.w, 0)
   let costo = rec.reduce((s, x) => s + x.w * x.v, 0) / pesos
-  const ahora = xs.filter((x) => x.edad < VENTANA), antes = xs.filter((x) => x.edad >= VENTANA && x.edad < PREVIA)
+  const ahora = rec.filter((x) => x.edad < VENTANA), antes = rec.filter((x) => x.edad >= VENTANA && x.edad < PREVIA)
   let tendencia = 0
   if (ahora.length >= MINIMO && antes.length >= MINIMO) {
     tendencia = centro(ahora) / centro(antes) - 1
@@ -44,7 +44,8 @@ export function alcance(saldo, viajes, hoy) {
   return { suficiente: true, costo, tendencia, viajes: Math.floor(Math.max(0, saldo) / costo + 1e-9) }
 }
 
-/** Lo que se lee. Nunca promete de más: siempre hacia abajo. `null` si no se muestra. */
+/** Lo que se lee, redondeado siempre hacia abajo. Es un promedio, no un tope: si todos los
+ *  viajes salen al precio más alto, puede alcanzar para uno menos. `null` si no se muestra. */
 export function textoAlcance(r, saldo) {
   if (!(saldo > 0) || !r.suficiente) return null
   const n = r.viajes

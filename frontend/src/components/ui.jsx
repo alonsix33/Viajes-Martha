@@ -108,7 +108,7 @@ export function Hoja({ abierta, onCerrar, children, etiqueta }) {
     <>
       <div className={`velo ${cerrando ? 'cerrando' : ''}`} onClick={onCerrar} aria-hidden="true" />
       <div ref={ref} className={`hoja ${cerrando ? 'cerrando' : ''}`} role="dialog" aria-modal="true" aria-label={etiqueta}
-        onTouchStart={empieza} onTouchMove={mueve} onTouchEnd={suelta} onMouseDown={empieza} onMouseMove={mueve} onMouseUp={suelta}>
+        onTouchStart={empieza} onTouchMove={mueve} onTouchEnd={suelta} onTouchCancel={suelta} onMouseDown={empieza} onMouseMove={mueve} onMouseUp={suelta} onMouseLeave={suelta}>
         <div className="asa" />
         {children}
       </div>
@@ -124,11 +124,11 @@ export function Avisos() {
     if (!aviso) return undefined
     setSaliendo(false)
     const t1 = setTimeout(() => setSaliendo(true), aviso.dura ?? 3000)
-    const t2 = setTimeout(cerrarAviso, (aviso.dura ?? 3000) + 260)
+    const t2 = setTimeout(() => cerrarAviso(aviso.id), (aviso.dura ?? 3000) + 260)
     return () => { clearTimeout(t1); clearTimeout(t2) }
   }, [aviso]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!aviso) return null
-  const accion = () => { if (saliendo) return; aviso.onAccion?.(); setSaliendo(true); setTimeout(cerrarAviso, 260) }
+  const accion = () => { if (saliendo) return; const id = aviso.id; setSaliendo(true); setTimeout(() => cerrarAviso(id), 260); aviso.onAccion?.() }
   return (
     <div className={`aviso ${aviso.lugar ?? 'abajo'} ${saliendo ? 'saliendo' : ''}`} role="status" aria-live="polite" key={aviso.id}>
       <span className="ic"><Icono nombre={aviso.icono ?? 'check'} tam={22} peso="bold" /></span>

@@ -22,8 +22,7 @@ function aplicarTema(oscuro) {
 }
 
 /** Todo lo que muestran las pantallas sale de la lista de movimientos, en hora de Lima. */
-function derivar(movs) {
-  const hoy = hoyLima()
+export function derivar(movs, hoy = hoyLima()) {
   const mes = hoy.slice(0, 7)
   let saldo = 0, depositado = 0, gastado = 0, viajesMes = 0
   const viajes = []
@@ -52,27 +51,36 @@ export const AppProvider = ({ children }) => {
   const [estado, setEstado] = useState('cargando') // cargando · listo · sin-conexion · error
   const [guardadoEn, setGuardadoEn] = useState(() => { try { return JSON.parse(localStorage.getItem(CLAVE_DATOS))?.en ?? null } catch { return null } })
   const [aviso, setAviso] = useState(null)
-  const propios = useRef(new Set()) // ids que creó este teléfono: no se avisan como «se depositó»
   const pidiendo = useRef(null)
+  const otraVez = useRef(false)
 
   useEffect(() => { aplicarTema(isDark) }, [isDark])
 
   const recargar = useCallback(async () => {
-    if (pidiendo.current) return pidiendo.current
+    // Si ya hay una lectura en vuelo, pudo salir antes del cambio que nos avisaron:
+    // se pide otra al terminar, en vez de quedarse con la respuesta vieja.
+    if (pidiendo.current) { otraVez.current = true; return pidiendo.current }
     pidiendo.current = (async () => {
-      try {
-        const data = await getTransactions()
-        setMovs(data); setEstado('listo')
-        const en = Date.now(); setGuardadoEn(en)
-        try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ movs: data, en })) } catch { /* sin espacio: no pasa nada */ }
-      } catch {
-        setEstado((e) => (movs || localStorage.getItem(CLAVE_DATOS) ? 'sin-conexion' : 'error'))
-      } finally { pidiendo.current = null }
+      do {
+        otraVez.current = false
+        try {
+          const data = await getTransactions()
+          setMovs(data); setEstado('listo')
+          const en = Date.now(); setGuardadoEn(en)
+          try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ movs: data, en })) } catch { /* sin espacio: no pasa nada */ }
+        } catch {
+          setEstado(() => (movs || localStorage.getItem(CLAVE_DATOS) ? 'sin-conexion' : 'error'))
+          otraVez.current = false
+        }
+      } while (otraVez.current)
+      pidiendo.current = null
     })()
     return pidiendo.current
   }, [movs])
 
   const mostrarAviso = useCallback((a) => setAviso({ ...a, id: Date.now() + Math.random() }), [])
+  // Cierra solo el aviso indicado: si mientras tanto apareció otro (p. ej. «No se pudo deshacer»), ese se queda.
+  const cerrarAviso = useCallback((id) => setAviso((a) => (id === undefined || a?.id === id ? null : a)), [])
 
   // Tiempo real: una sola suscripción. Al volver la app al frente, se pide lo nuevo.
   useEffect(() => {
@@ -82,7 +90,8 @@ export const AppProvider = ({ children }) => {
     let t = null
     const cambio = (tipo) => (data) => {
       clearTimeout(t); t = setTimeout(recargar, 120)
-      if (tipo === 'created' && data?.type === 'ingreso' && !propios.current.has(data.id)) {
+      // El aviso es para Marta. Alonso es quien deposita: el evento puede llegar antes que la respuesta de su propio guardado.
+      if (tipo === 'created' && modo === 'viewer' && data?.type === 'ingreso' && !data.restaurado) {
         mostrarAviso({ lugar: 'arriba', icono: 'deposito', titulo: `Se depositó ${'S/\u00A0'}${aNumero(data.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, detalle: 'Tu saldo ya está al día', dura: 3200 })
       }
     }
@@ -110,17 +119,20 @@ export const AppProvider = ({ children }) => {
     localStorage.removeItem(CLAVE_MODO); guardarToken(null); desconectar(); setModo(null)
   }, [])
   useEffect(() => {
-    const vencida = () => { mostrarAviso({ lugar: 'abajo', icono: 'candado', titulo: 'Vuelve a ingresar tu PIN', detalle: 'Por seguridad, la sesión de administrador se renovó.', dura: 4000 }); logout() }
+    const vencida = () => { mostrarAviso({ lugar: 'abajo', icono: 'candado', titulo: 'Tu sesión venció', detalle: 'Ingresa tu PIN para seguir.', dura: 4000 }); logout() }
     window.addEventListener('taxi:sesion-vencida', vencida)
     return () => window.removeEventListener('taxi:sesion-vencida', vencida)
   }, [logout, mostrarAviso])
 
   const toggleTheme = useCallback(() => setIsDark((o) => { localStorage.setItem(CLAVE_OSCURO, String(!o)); return !o }), [])
-  const datos = useMemo(() => (movs ? derivar(movs) : null), [movs])
+  // «Hoy» cambia a medianoche aunque la app siga abierta y sin datos nuevos
+  const [hoy, setHoy] = useState(() => hoyLima())
+  useEffect(() => { const t = setInterval(() => setHoy(hoyLima()), 60000); return () => clearInterval(t) }, [])
+  const datos = useMemo(() => (movs ? derivar(movs, hoy) : null), [movs, hoy])
 
   const value = useMemo(() => ({
     isAuthenticated: !!modo, isAdmin: modo === 'admin', modo, login, logout, isDark, toggleTheme,
-    movs, datos, estado, guardadoEn, recargar, aviso, mostrarAviso, cerrarAviso: () => setAviso(null), propios,
-  }), [modo, login, logout, isDark, toggleTheme, movs, datos, estado, guardadoEn, recargar, aviso, mostrarAviso])
+    movs, datos, estado, guardadoEn, recargar, aviso, mostrarAviso, cerrarAviso,
+  }), [modo, login, logout, isDark, toggleTheme, movs, datos, estado, guardadoEn, recargar, aviso, mostrarAviso, cerrarAviso])
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

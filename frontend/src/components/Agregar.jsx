@@ -7,6 +7,7 @@ import { diaConHoy, hoyLima, paraGuardar } from '../lib/lima'
 import { Hoja, Icono, Listo, useAtras } from './ui'
 
 export const MAX_MONTO = 99999.99
+const CLAVE_BORRADOR = 'taxi_martha_borrador'
 
 /** Campo de fecha: se ve «Hoy, viernes 18 de diciembre»; al tocarlo abre el calendario del iPhone. */
 export function CampoFecha({ dia, onCambiar, id }) {
@@ -24,11 +25,13 @@ export function CampoFecha({ dia, onCambiar, id }) {
 export default function Agregar() {
   const navigate = useNavigate(), atras = useAtras()
   const [params] = useSearchParams()
-  const { recargar, propios } = useApp()
-  const [tipo, setTipo] = useState(params.get('type') === 'ingreso' ? 'ingreso' : 'gasto')
-  const [monto, setMonto] = useState('')
-  const [desc, setDesc] = useState('')
-  const [dia, setDia] = useState(hoyLima())
+  const { recargar } = useApp()
+  // Si la sesión venció al guardar, lo escrito se guarda aquí y vuelve tras ingresar el PIN
+  const [borrador] = useState(() => { try { const b = JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR)); sessionStorage.removeItem(CLAVE_BORRADOR); return b } catch { return null } })
+  const [tipo, setTipo] = useState(borrador?.tipo ?? (params.get('type') === 'ingreso' ? 'ingreso' : 'gasto'))
+  const [monto, setMonto] = useState(borrador?.monto ?? '')
+  const [desc, setDesc] = useState(borrador?.desc ?? '')
+  const [dia, setDia] = useState(borrador?.dia ?? hoyLima())
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
   const [hecho, setHecho] = useState(null)
@@ -47,12 +50,12 @@ export default function Agregar() {
     setGuardando(true); setError('')
     try {
       const descripcion = desc.trim() || (tipo === 'ingreso' ? 'Depósito' : '')
-      const nuevo = await createTransaction({ type: tipo, amount: Math.round(valor * 100) / 100, description: descripcion, date: paraGuardar(dia) })
-      propios.current.add(nuevo.id)
+      await createTransaction({ type: tipo, amount: Math.round(valor * 100) / 100, description: descripcion, date: paraGuardar(dia) })
       setHecho({ titulo: tipo === 'gasto' ? 'Viaje guardado' : 'Depósito guardado', detalle: `${tipo === 'gasto' ? descripcion + ' · ' : ''}${soles(valor)} · ${diaConHoy(dia).split(',')[0].toLowerCase()}` })
       recargar()
       setTimeout(() => navigate('/', { replace: true }), 1500)
     } catch (err) {
+      if (err.response?.status === 401) { try { sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify({ tipo, monto, desc, dia })) } catch { /* nada */ } }
       setError(err.response?.status === 401 ? '' : 'No se pudo guardar. Revisa el internet e inténtalo otra vez.')
       setGuardando(false); enviando.current = false
     }
@@ -78,7 +81,8 @@ export default function Agregar() {
         </div>
         <div className="campo">
           <label htmlFor="desc">{tipo === 'gasto' ? '¿A dónde fue?' : 'Nota (opcional)'}</label>
-          <div className="caja"><input id="desc" maxLength={120} autoComplete="off" placeholder={tipo === 'gasto' ? 'Por ejemplo: Casa a la clínica' : 'Por ejemplo: Depósito semanal'} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+          <div className={`caja ${valor > 0 && faltaDesc && desc.trim() ? 'error' : ''}`}><input id="desc" maxLength={120} autoComplete="off" placeholder={tipo === 'gasto' ? 'Por ejemplo: Casa a la clínica' : 'Por ejemplo: Depósito semanal'} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+          {valor > 0 && faltaDesc && <div className="ayuda">Escribe a dónde fue (3 letras o más) para poder guardar.</div>}
         </div>
         <div className="campo"><label htmlFor="fecha">Fecha</label><CampoFecha id="fecha" dia={dia} onCambiar={setDia} /></div>
         {error && <div role="alert" className="tj nota" style={{ marginTop: 16 }}><span className="ic ambar"><Icono nombre="alerta" peso="bold" /></span><div className="t2" style={{ marginTop: 8 }}>{error}</div></div>}
