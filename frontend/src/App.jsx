@@ -1,5 +1,5 @@
 import React from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AppProvider, useApp } from './context/AppContext'
 import Entrada from './components/Entrada'
 import Inicio from './components/Inicio'
@@ -10,8 +10,12 @@ import { Avisos } from './components/ui'
 
 function Rutas() {
   const { isAuthenticated, isAdmin } = useApp()
-  if (!isAuthenticated) return <Entrada />
+  const { pathname } = useLocation()
+  // Cada pantalla tiene su propio desplazamiento y se crea de nuevo al entrar: siempre parte arriba
+  // (antes heredaba lo bajado en la anterior)
+  if (!isAuthenticated) return <div className="desliza" key="entrada"><Entrada /></div>
   return (
+    <div className="desliza" key={pathname}>
     <Routes>
       <Route path="/" element={<Inicio />} />
       {/* Agregar es solo del administrador: Marta no llega ni escribiendo la dirección */}
@@ -20,6 +24,7 @@ function Rutas() {
       <Route path="/settings" element={<Ajustes />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </div>
   )
 }
 
@@ -27,8 +32,10 @@ export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
-        <Rutas />
-        <Avisos />
+        <div className="marco">
+          <Rutas />
+          <Avisos />
+        </div>
       </BrowserRouter>
     </AppProvider>
   )

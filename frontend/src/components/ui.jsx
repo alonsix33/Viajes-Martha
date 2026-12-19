@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, ArrowRight, ArrowsClockwise, CalendarBlank, CarProfile, CaretRight, Check, ClockCounterClockwise, DownloadSimple, Eye,
+  ArrowLeft, ArrowRight, Backspace, ArrowsClockwise, CalendarBlank, CarProfile, CaretRight, Check, ClockCounterClockwise, DownloadSimple, Eye,
   GearSix, LockSimple, Moon, PencilSimple, PiggyBank, Plus, SignOut, Taxi, Trash, TrendDown, TrendUp, User, WarningCircle, WifiSlash,
 } from '@phosphor-icons/react'
 import { useApp } from '../context/AppContext'
@@ -9,7 +9,7 @@ import { piezas } from '../lib/dinero'
 
 /** Los íconos de la app, en un solo lugar: el depósito es la alcancía (la eligió Alonso). */
 export const ICONOS = {
-  atras: ArrowLeft, flecha: ArrowRight, recargar: ArrowsClockwise, calendario: CalendarBlank, viaje: CarProfile, ir: CaretRight, check: Check,
+  atras: ArrowLeft, flecha: ArrowRight, borrarTecla: Backspace, recargar: ArrowsClockwise, calendario: CalendarBlank, viaje: CarProfile, ir: CaretRight, check: Check,
   historial: ClockCounterClockwise, descargar: DownloadSimple, ojo: Eye, ajustes: GearSix, candado: LockSimple, luna: Moon, editar: PencilSimple,
   deposito: PiggyBank, mas: Plus, salir: SignOut, taxi: Taxi, borrar: Trash, sube: TrendUp, baja: TrendDown, persona: User, alerta: WarningCircle, sinRed: WifiSlash,
 }

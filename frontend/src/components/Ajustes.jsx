@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
 import { getTransactions, updatePin } from '../services/api'
 import { historialCsv, nombreCsv } from '../lib/csv'
@@ -9,6 +10,9 @@ const CLAVE_DESCARGA = 'taxi_martha_last_export'
 
 export default function Ajustes() {
   const atras = useAtras()
+  const navigate = useNavigate()
+  // Al volver a entrar, se parte del Inicio (no de Configuración)
+  const cambiarUsuario = () => { navigate('/', { replace: true }); logout() }
   const { isAdmin, isDark, toggleTheme, logout, mostrarAviso } = useApp()
   const [pin, setPin] = useState(false)
   const [descargando, setDescargando] = useState(false)
@@ -34,7 +38,7 @@ export default function Ajustes() {
   const ultimaTexto = ultima?.length === 10 ? `Última descarga en este teléfono: ${ultima === hoyLima() ? 'hoy' : diaMes(ultima)}` : 'Un archivo para Excel con todos los movimientos'
 
   return (
-    <div style={{ minHeight: '100vh' }}>
+    <div style={{ minHeight: '100%' }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 'calc(12px + var(--sup-arriba)) 18px 14px' }}>
         <button type="button" className="bico pulsable" style={{ marginLeft: -10 }} onClick={atras} aria-label="Volver"><Icono nombre="atras" tam={24} /></button>
         <h1 style={{ fontSize: 21, fontWeight: 650, margin: 0 }}>Configuración</h1>
@@ -46,7 +50,7 @@ export default function Ajustes() {
           </button>
         </Grupo>
         <Grupo titulo="Usuario">
-          <button type="button" className="fila-pulsable" style={fila} onClick={logout}><Ic n="persona" gris /><Textos t1="Cambiar usuario" t2={`Sesión como ${isAdmin ? 'Alonso' : 'Martha'}`} /><Ir /></button>
+          <button type="button" className="fila-pulsable" style={fila} onClick={cambiarUsuario}><Ic n="persona" gris /><Textos t1="Cambiar usuario" t2={`Sesión como ${isAdmin ? 'Alonso' : 'Martha'}`} /><Ir /></button>
         </Grupo>
         {isAdmin && (
           <Grupo titulo="Seguridad">

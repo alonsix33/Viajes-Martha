@@ -25,18 +25,45 @@
 }
 html.dark {
   --tinta: #EAF4F6; --tinta-2: #C3D3D7; --gris: #9AAEB3; --gris-3: #6F858B; --linea: rgba(234,244,246,.09);
-  --fondo: #071316; --sup: #0F2125; --sup-2: #142A2F; --sup-3: #1B353B; --rojo: #FF7D6E; --rojo-50: rgba(255,125,110,.12);
+  /* Negro puro de fondo: en una pantalla OLED esos píxeles se apagan. Las tarjetas suben apenas, como en iOS. */
+  --fondo: #000000; --sup: #0E1B1E; --sup-2: #142427; --sup-3: #1B2F33; --rojo: #FF7D6E; --rojo-50: rgba(255,125,110,.12);
   --t50: rgba(34,195,221,.12); --t100: rgba(34,195,221,.22); --t700: #3FCBE3; --verde: #2FC79A;
   --n1: 0 0 0 1px rgba(234,244,246,.06), 0 8px 20px -12px rgba(0,0,0,.6);
   --n2: 0 0 0 1px rgba(234,244,246,.08), 0 14px 30px -14px rgba(0,0,0,.7);
   --n3: 0 0 0 1px rgba(234,244,246,.08), 0 24px 50px -16px rgba(0,0,0,.8);
   color-scheme: dark;
 }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { background: var(--fondo); -webkit-text-size-adjust: 100%; }
-/* El fondo cubre toda la pantalla, también lo que sobra al bajar (antes quedaba una franja gris en oscuro) */
-html, body, #root { min-height: 100%; }
-body { margin: 0; background: var(--fondo); color: var(--tinta); font-family: 'Geist Variable', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 16px; overscroll-behavior-y: none; }
+/* Se siente app, no página: sin vista previa al mantener presionado, sin seleccionar textos de la
+   interfaz, sin zoom por doble toque. En los campos sí se puede escribir y seleccionar. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+input, textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+html { background: var(--fondo); -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; } /* como en Electra: en iOS el que rebota es html, no body */
+/* El documento no se desplaza ni rebota: cada pantalla vive en el marco, del alto exacto visible */
+html, body, #root { height: 100%; overflow: hidden; }
+body { margin: 0; position: fixed; inset: 0; background: var(--fondo); color: var(--tinta); font-family: 'Geist Variable', -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; font-size: 16px; overscroll-behavior: none; }
+/* --alto y --vv-top los fija main.jsx con visualViewport: con el teclado abierto, el marco mide
+   solo lo visible, así lo de abajo (Guardar, las hojas, los avisos) queda encima del teclado.
+   El transform hace que todo lo position:fixed de adentro se ubique respecto del marco. */
+.marco { position: fixed; top: 0; left: 0; right: 0; height: var(--alto, 100%); transform: translateY(var(--vv-top, 0px)); overflow: hidden; background: var(--fondo); }
+.desliza { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; }
+html.teclado { --sup-abajo: 0px; } /* con el teclado abierto no hace falta el margen del gesto de inicio */
+/* Pantalla que calza en el alto: cabecera y acciones fijas, el medio se desplaza solo si no entra */
+.pantalla-fija { height: 100%; display: flex; flex-direction: column; }
+.pantalla-fija > .medio { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: none; }
+.pantalla-fija { position: relative; }
+/* Barra flotante en píldora (como Electra). El medio reserva su alto para no quedar tapado. */
+:root { --nav-h: 64px; --nav-abajo: calc(max(14px, var(--sup-abajo))); }
+.pantalla-fija > .medio.con-nav { padding-bottom: calc(var(--nav-h) + var(--nav-abajo) + 18px) !important; }
+.barra-flotante { position: absolute; left: 0; right: 0; bottom: var(--nav-abajo); z-index: 30; display: flex; justify-content: center; pointer-events: none; }
+.pildora-nav { pointer-events: auto; display: flex; gap: 6px; padding: 6px; height: var(--nav-h); width: min(calc(100% - 36px), 380px); border-radius: 999px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 0 0 1px rgba(13,30,36,.06), 0 14px 32px -14px rgba(5,40,48,.35); }
+html.dark .pildora-nav { background: rgba(28,47,51,.78); box-shadow: 0 0 0 1px rgba(234,244,246,.09), 0 14px 32px -12px rgba(0,0,0,.9); }
+.pildora-nav.sola { padding: 0; background: none; box-shadow: none; }
+html.dark .pildora-nav.sola { background: none; box-shadow: none; }
+.pildora-nav.sola .nav-btn { box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px -12px rgba(5,60,72,.6), 0 2px 6px -2px rgba(5,40,48,.3); }
+.nav-btn:not(.pri) { background: transparent; color: var(--t800); } html.dark .nav-btn:not(.pri) { color: #CFEFF5; }
+.nav-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; color: #fff; font-size: clamp(16px, 4.4vw, 17.5px); font-weight: 620; white-space: nowrap; background: rgba(255,255,255,.1); }
+.nav-btn.pri { background: linear-gradient(180deg, #0AA3BF, var(--m3)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.ver-todo { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 2px; font-size: 16px; font-weight: 600; color: var(--t700); }
 button, input, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -140,7 +167,7 @@ html.dark .caja { box-shadow: inset 0 0 0 1.5px rgba(234,244,246,.16); }
 
 /* ── Hojas que suben, velo, avisos ── */
 .velo { position: fixed; inset: 0; background: rgba(7,19,22,.46); z-index: 40; animation: aparece 240ms ease both; }
-.hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--sup); border-radius: 28px 28px 0 0; box-shadow: var(--n3); padding: 10px 18px calc(22px + var(--sup-abajo)); max-height: 92vh; overflow-y: auto; animation: sube 320ms var(--llega) both; touch-action: pan-y; }
+.hoja { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; background: var(--sup); border-radius: 28px 28px 0 0; box-shadow: var(--n3); padding: 10px 18px calc(22px + var(--sup-abajo)); max-height: calc(var(--alto, 100vh) - 24px - var(--sup-arriba)); overflow-y: auto; overscroll-behavior: contain; animation: sube 320ms var(--llega) both; touch-action: pan-y; }
 .hoja.cerrando { animation: baja 240ms var(--se-va) both; } .velo.cerrando { animation: desaparece 240ms ease both; }
 .asa { width: 40px; height: 5px; border-radius: 3px; background: rgba(13,30,36,.18); margin: 0 auto 14px; }
 html.dark .asa { background: rgba(234,244,246,.25); }
@@ -190,3 +217,29 @@ html.dark .asa { background: rgba(234,244,246,.25); }
   .listo .circ path { stroke-dashoffset: 0; }
   .esq { animation: none !important; opacity: .8; } /* un ciclo de 1 ms parpadeaba como estroboscopio */
 }
+
+/* ── Teclado del PIN, propio de la app: no aparece el del iPhone ni tapa nada ── */
+.numpad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.numpad button { height: clamp(50px, 7.4vh, 62px); border-radius: 18px; background: var(--sup); box-shadow: var(--n1); font-family: 'Golos Text Variable', 'Geist Variable', sans-serif; font-size: 26px; font-weight: 560; display: grid; place-items: center; touch-action: manipulation; }
+.numpad button:active { background: var(--sup-3); }
+.numpad button.vacia { background: none; box-shadow: none; }
+.numpad button:disabled { opacity: .45; }
+
+/* Pantallas bajas (iPhone 7 y SE): el Inicio se compacta para calzar sin desplazarse */
+@media (max-height: 700px) {
+  .cab { padding-bottom: 20px; }
+  .cab .saldo { margin-top: 12px !important; }
+  .cab .cifra-saldo { font-size: clamp(32px, 11.4vw, 46px); margin-top: 4px; }
+  .cuerpo-inicio { padding-top: 12px !important; padding-bottom: 10px !important; }
+  .alcance { padding: 9px 14px !important; margin-bottom: 10px !important; }
+  .tj-mes { padding: 11px 13px !important; }
+  .tj-mes .val { margin-top: 6px; }
+  .fila-ult { padding: 9px 14px !important; }
+  .cuerpo-inicio .secc .ver-todo { min-height: 40px; }
+}
+
+/* Modo oscuro: la cabecera de marca baja su brillo (antes encendía toda la parte de arriba como en claro) */
+html.dark .turquesa { background: var(--grano), linear-gradient(160deg, #0A6478 0%, #08505F 45%, #063D48 100%); background-size: 160px, auto; background-blend-mode: soft-light, normal; }
+html.dark .btn-pri, html.dark .mosaico.pri, html.dark .nav-btn.pri { background: linear-gradient(180deg, #0A7E95, #08607A); }
+html.dark .aviso { background: #13272B; box-shadow: 0 0 0 1px rgba(234,244,246,.08), 0 18px 40px -16px rgba(0,0,0,.9); }
+html.dark .velo { background: rgba(0,0,0,.62); } /* sobre negro, sigue negro (antes aclaraba la pantalla entera) */

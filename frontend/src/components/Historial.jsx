@@ -60,7 +60,7 @@ export default function Historial() {
   const contador = filtro === 'gasto' ? plural(lista.length, 'viaje', 'viajes') : filtro === 'ingreso' ? plural(lista.length, 'depósito', 'depósitos') : plural(lista.length, 'movimiento', 'movimientos')
 
   return (
-    <div style={{ minHeight: '100vh' }}>
+    <div style={{ minHeight: '100%' }}>
       <header className="cab-h turquesa">
         <div className="tope" style={{ justifyContent: 'flex-start', gap: 6 }}>
           <button type="button" className="bico pulsable" style={{ marginLeft: -10 }} onClick={atras} aria-label="Volver"><Icono nombre="atras" tam={24} /></button>
