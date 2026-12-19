@@ -1,51 +1,35 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider, useApp } from './context/AppContext';
-import Home from './components/Home';
-import AddTransaction from './components/AddTransaction';
-import History from './components/History';
-import Settings from './components/Settings';
-import PinModal from './components/PinModal';
-import { initializeSocket } from './services/socket';
+import React from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppProvider, useApp } from './context/AppContext'
+import Entrada from './components/Entrada'
+import Inicio from './components/Inicio'
+import Agregar from './components/Agregar'
+import Historial from './components/Historial'
+import Ajustes from './components/Ajustes'
+import { Avisos } from './components/ui'
 
-function AppContent() {
-  const { isAuthenticated } = useApp();
-
-  // Initialize socket connection
-  useEffect(() => {
-    if (isAuthenticated) {
-      initializeSocket();
-    }
-  }, [isAuthenticated]);
-
-  // Show PIN modal if not authenticated
-  if (!isAuthenticated) {
-    return <PinModal />;
-  }
-
+function Rutas() {
+  const { isAuthenticated, isAdmin } = useApp()
+  if (!isAuthenticated) return <Entrada />
   return (
-    <BrowserRouter>
-      <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-900">
-        <main className="flex-1 overflow-y-auto">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/add" element={<AddTransaction />} />
-            <Route path="/history" element={<History />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-      </div>
-    </BrowserRouter>
-  );
+    <Routes>
+      <Route path="/" element={<Inicio />} />
+      {/* Agregar es solo del administrador: Marta no llega ni escribiendo la dirección */}
+      <Route path="/add" element={isAdmin ? <Agregar /> : <Navigate to="/" replace />} />
+      <Route path="/history" element={<Historial />} />
+      <Route path="/settings" element={<Ajustes />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
 }
 
-function App() {
+export default function App() {
   return (
     <AppProvider>
-      <AppContent />
+      <BrowserRouter>
+        <Rutas />
+        <Avisos />
+      </BrowserRouter>
     </AppProvider>
-  );
+  )
 }
-
-export default App;

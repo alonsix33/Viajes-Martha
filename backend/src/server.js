@@ -19,6 +19,9 @@ console.log('- DATABASE_URL:', process.env.DATABASE_URL ? 'SET (hidden)' : 'NOT 
 console.log('- FRONTEND_URL:', process.env.FRONTEND_URL || 'not set');
 
 const app = express();
+// Railway atiende detrás de un proxy: la IP real llega en X-Forwarded-For (para el límite de intentos)
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 const httpServer = createServer(app);
 
 // Allowed origins for CORS
@@ -32,9 +35,10 @@ const allowedOrigins = [
 // Configure Socket.io with CORS
 const io = new Server(httpServer, {
   cors: {
-    origin: allowedOrigins,
+    // Antes solo aceptaba la lista y en producción (Netlify) el tiempo real podía quedar mudo.
+    origin: true,
     methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    credentials: true
+    credentials: false
   }
 });
 
@@ -50,13 +54,14 @@ app.use(cors({
       callback(null, true); // Allow anyway in production for now
     }
   },
-  credentials: true
+  credentials: false
 }));
-app.use(express.json());
+app.use(express.json({ limit: '20kb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // Request logging middleware
 app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
   console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
   next();
 });
@@ -86,6 +91,8 @@ app.use((req, res) => {
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+  // Un cuerpo inválido o enorme es un error de quien llama (400/413), no del servidor
+  if (err.status && err.status < 500) return res.status(err.status).json({ error: err.status === 413 ? 'Demasiado grande' : 'Solicitud inválida' });
   console.error('Server error:', err);
   res.status(500).json({
     error: 'Internal server error',
@@ -133,11 +140,12 @@ const startServer = async () => {
 // Handle graceful shutdown
 process.on('SIGTERM', async () => {
   console.log('SIGTERM received, shutting down gracefully...');
-  httpServer.close(() => {
-    console.log('HTTP server closed');
-  });
-  await pool.end();
-  process.exit(0);
+  // Primero se cortan las conexiones del tiempo real: los teléfonos se reconectan
+  // al servidor nuevo. Sin esto, close() esperaba para siempre a los websockets.
+  io.close();
+  const salir = async () => { try { await pool.end(); } catch {} process.exit(0); };
+  httpServer.close(() => { console.log('HTTP server closed'); salir(); });
+  setTimeout(salir, 5000).unref();
 });
 
 startServer();

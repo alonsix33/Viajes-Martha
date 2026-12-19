@@ -1,90 +1,31 @@
-import axios from 'axios';
+import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+const CLAVE_TOKEN = 'taxi_martha_token'
 
-// Create axios instance with default config
-const api = axios.create({
-  baseURL: API_URL,
-  timeout: 10000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+export const tokenGuardado = () => localStorage.getItem(CLAVE_TOKEN)
+export const guardarToken = (t) => (t ? localStorage.setItem(CLAVE_TOKEN, t) : localStorage.removeItem(CLAVE_TOKEN))
 
-// Request interceptor for logging
-api.interceptors.request.use(
-  (config) => {
-    console.log(`API Request: ${config.method.toUpperCase()} ${config.url}`);
-    return config;
-  },
-  (error) => {
-    console.error('API Request Error:', error);
-    return Promise.reject(error);
+const api = axios.create({ baseURL: API_URL, timeout: 12000, headers: { 'Content-Type': 'application/json' } })
+
+// Las escrituras llevan la sesión de administrador. Si el servidor la rechaza,
+// la app vuelve a pedir el PIN (evento escuchado en AppContext).
+api.interceptors.request.use((config) => {
+  const t = tokenGuardado()
+  if (t) config.headers['X-Admin-Token'] = t
+  return config
+})
+api.interceptors.response.use((r) => r, (error) => {
+  if (error.response?.status === 401 && error.config?.method !== 'get' && !error.config?.url?.includes('verify-pin')) {
+    window.dispatchEvent(new Event('taxi:sesion-vencida'))
   }
-);
+  return Promise.reject(error)
+})
 
-// Response interceptor for error handling
-api.interceptors.response.use(
-  (response) => {
-    return response;
-  },
-  (error) => {
-    console.error('API Response Error:', error.response?.data || error.message);
-    return Promise.reject(error);
-  }
-);
-
-// Transaction API methods
-export const getTransactions = async (params) => {
-  const response = await api.get('/api/transactions', { params });
-  return response.data;
-};
-
-export const createTransaction = async (data) => {
-  const response = await api.post('/api/transactions', data);
-  return response.data;
-};
-
-export const updateTransaction = async (id, data) => {
-  const response = await api.put(`/api/transactions/${id}`, data);
-  return response.data;
-};
-
-export const deleteTransaction = async (id) => {
-  const response = await api.delete(`/api/transactions/${id}`);
-  return response.data;
-};
-
-// Stats API methods
-export const getBalance = async () => {
-  const response = await api.get('/api/stats/balance');
-  return response.data;
-};
-
-export const getCurrentMonthStats = async () => {
-  const response = await api.get('/api/stats/current-month');
-  return response.data;
-};
-
-// Settings API methods
-export const getSetting = async (key) => {
-  const response = await api.get(`/api/settings/${key}`);
-  return response.data;
-};
-
-export const updateSetting = async (key, value) => {
-  const response = await api.put(`/api/settings/${key}`, { value });
-  return response.data;
-};
-
-export const verifyPin = async (pin) => {
-  const response = await api.post('/api/settings/verify-pin', { pin });
-  return response.data;
-};
-
-export const updatePin = async (oldPin, newPin) => {
-  const response = await api.put('/api/settings/pin', { oldPin, newPin });
-  return response.data;
-};
-
-export default api;
+export const getTransactions = async () => (await api.get('/api/transactions')).data
+export const createTransaction = async (data) => (await api.post('/api/transactions', data)).data
+export const updateTransaction = async (id, data) => (await api.put(`/api/transactions/${id}`, data)).data
+export const deleteTransaction = async (id) => (await api.delete(`/api/transactions/${id}`)).data
+export const verifyPin = async (pin) => (await api.post('/api/settings/verify-pin', { pin })).data
+export const updatePin = async (oldPin, newPin) => (await api.put('/api/settings/pin', { oldPin, newPin })).data
+export default api

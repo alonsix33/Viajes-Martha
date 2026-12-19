@@ -1,138 +1,49 @@
-import pool from '../config/database.js';
+import crypto from 'node:crypto'
+import { promisify } from 'node:util'
+import pool from '../config/database.js'
+import { crearSesion } from '../middleware/admin.js'
 
-export const getSettings = async (req, res) => {
-  try {
-    // No retornar el PIN por seguridad
-    res.json({
-      message: 'Settings disponibles vía endpoints específicos'
-    });
-  } catch (error) {
-    console.error('Error fetching settings:', error);
-    res.status(500).json({ error: 'Error al obtener configuración' });
-  }
-};
+/** El PIN se guarda como hash (scrypt con sal). Antes estaba en texto plano en la base.
+ *  Asíncrono: scryptSync bloqueaba el servidor y una ráfaga de intentos dejaba colgada la app de Marta. */
+const scrypt = promisify(crypto.scrypt)
+export const hashPin = async (pin, sal = crypto.randomBytes(16).toString('hex')) => `${sal}:${(await scrypt(String(pin), sal, 32)).toString('hex')}`
+const coincide = async (pin, guardado) => {
+  if (!guardado || !guardado.includes(':')) return false
+  const [sal, h] = guardado.split(':')
+  const a = Buffer.from((await hashPin(pin, sal)).split(':')[1], 'hex'), b = Buffer.from(h, 'hex')
+  return a.length === b.length && crypto.timingSafeEqual(a, b)
+}
+const pinActual = async () => (await pool.query('SELECT pin_hash FROM settings WHERE pin_hash IS NOT NULL ORDER BY id LIMIT 1')).rows[0]?.pin_hash
 
 export const verifyPin = async (req, res) => {
   try {
-    const { pin } = req.body;
-
-    if (!pin) {
-      return res.status(400).json({ error: 'PIN es requerido' });
-    }
-
-    const result = await pool.query(
-      'SELECT pin FROM settings LIMIT 1'
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(500).json({ error: 'No hay configuración de PIN' });
-    }
-
-    const storedPin = result.rows[0].pin;
-    const isValid = pin === storedPin;
-
-    if (isValid) {
-      res.json({ valid: true, message: 'PIN correcto' });
-    } else {
-      res.status(401).json({ valid: false, message: 'PIN incorrecto' });
-    }
+    const { pin } = req.body ?? {}
+    if (typeof pin !== 'string' || !/^\d{6}$/.test(pin)) return res.status(401).json({ valid: false, message: 'PIN incorrecto' })
+    const guardado = await pinActual()
+    if (!guardado) return res.status(500).json({ error: 'No hay PIN configurado' })
+    if (!(await coincide(pin, guardado))) return res.status(401).json({ valid: false, message: 'PIN incorrecto' })
+    req.limpiarFallos?.()
+    res.json({ valid: true, token: await crearSesion() })
   } catch (error) {
-    console.error('Error verifying PIN:', error);
-    res.status(500).json({ error: 'Error al verificar PIN' });
+    console.error('Error verificando PIN:', error.message)
+    res.status(500).json({ error: 'Error al verificar PIN' })
   }
-};
+}
 
 export const updatePin = async (req, res) => {
   try {
-    const { oldPin, newPin } = req.body;
-
-    if (!oldPin || !newPin) {
-      return res.status(400).json({ error: 'PIN actual y nuevo son requeridos' });
-    }
-
-    if (newPin.length !== 6 || !/^\d+$/.test(newPin)) {
-      return res.status(400).json({ error: 'El nuevo PIN debe tener 6 dígitos' });
-    }
-
-    // Verificar PIN actual
-    const result = await pool.query(
-      'SELECT pin FROM settings LIMIT 1'
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(500).json({ error: 'No hay configuración de PIN' });
-    }
-
-    const storedPin = result.rows[0].pin;
-
-    if (oldPin !== storedPin) {
-      return res.status(401).json({ error: 'PIN actual incorrecto' });
-    }
-
-    // Actualizar PIN
-    await pool.query(
-      'UPDATE settings SET pin = $1, updated_at = NOW()',
-      [newPin]
-    );
-
-    res.json({ message: 'PIN actualizado exitosamente' });
+    const { oldPin, newPin } = req.body ?? {}
+    if (typeof newPin !== 'string' || !/^\d{6}$/.test(newPin)) return res.status(400).json({ error: 'El nuevo PIN debe tener 6 dígitos' })
+    const guardado = await pinActual()
+    // 403, no 401: un 401 en una escritura la app lo lee como «sesión vencida» y saca a Alonso a la entrada
+    if (typeof oldPin !== 'string' || !(await coincide(oldPin, guardado))) return res.status(403).json({ error: 'PIN actual incorrecto' })
+    await pool.query("UPDATE settings SET pin_hash = $1, pin = '------', updated_at = NOW()", [await hashPin(newPin)])
+    // Las demás sesiones abiertas dejan de valer; la de quien lo cambió sigue.
+    await pool.query('DELETE FROM admin_sessions WHERE token <> $1', [req.get('X-Admin-Token') ?? ''])
+    req.limpiarFallos?.()
+    res.json({ message: 'PIN actualizado' })
   } catch (error) {
-    console.error('Error updating PIN:', error);
-    res.status(500).json({ error: 'Error al actualizar PIN' });
+    console.error('Error cambiando PIN:', error.message)
+    res.status(500).json({ error: 'Error al actualizar PIN' })
   }
-};
-
-export const getSetting = async (req, res) => {
-  try {
-    const { key } = req.params;
-
-    // No permitir obtener el PIN directamente
-    if (key === 'pin') {
-      return res.status(403).json({ error: 'No se puede obtener el PIN directamente' });
-    }
-
-    const result = await pool.query(
-      'SELECT value FROM settings WHERE key = $1',
-      [key]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Configuración no encontrada' });
-    }
-
-    res.json({ key, value: result.rows[0].value });
-  } catch (error) {
-    console.error('Error fetching setting:', error);
-    res.status(500).json({ error: 'Error al obtener configuración' });
-  }
-};
-
-export const updateSetting = async (req, res) => {
-  try {
-    const { key } = req.params;
-    const { value } = req.body;
-
-    // No permitir actualizar el PIN por esta ruta
-    if (key === 'pin') {
-      return res.status(403).json({ error: 'Use el endpoint /api/settings/pin para actualizar el PIN' });
-    }
-
-    const result = await pool.query(
-      'UPDATE settings SET value = $1, updated_at = NOW() WHERE key = $2 RETURNING *',
-      [value, key]
-    );
-
-    if (result.rows.length === 0) {
-      // Insertar si no existe
-      await pool.query(
-        'INSERT INTO settings (key, value) VALUES ($1, $2)',
-        [key, value]
-      );
-    }
-
-    res.json({ message: 'Configuración actualizada', key, value });
-  } catch (error) {
-    console.error('Error updating setting:', error);
-    res.status(500).json({ error: 'Error al actualizar configuración' });
-  }
-};
+}

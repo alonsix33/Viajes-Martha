@@ -1,27 +1,11 @@
-import express from 'express';
-import {
-  getSettings,
-  verifyPin,
-  updatePin,
-  getSetting,
-  updateSetting
-} from '../controllers/settingsController.js';
+import express from 'express'
+import { updatePin, verifyPin } from '../controllers/settingsController.js'
+import { exigirAdmin, limiteIntentos } from '../middleware/admin.js'
 
-const router = express.Router();
+// Un PIN nuevo mal formado no es un intento de adivinar: se rechaza antes de contar
+const validarNuevoPin = (req, res, next) => (typeof req.body?.newPin === 'string' && /^\d{6}$/.test(req.body.newPin) ? next() : res.status(400).json({ error: 'El nuevo PIN debe tener 6 dígitos' }))
 
-// GET /api/settings - Get settings (excluding sensitive data)
-router.get('/', getSettings);
-
-// GET /api/settings/:key - Get specific setting
-router.get('/:key', getSetting);
-
-// POST /api/settings/verify-pin - Verify PIN authentication
-router.post('/verify-pin', verifyPin);
-
-// PUT /api/settings/pin - Update PIN
-router.put('/pin', updatePin);
-
-// PUT /api/settings/:key - Update specific setting
-router.put('/:key', updateSetting);
-
-export default router;
+const router = express.Router()
+router.post('/verify-pin', limiteIntentos('entrar'), verifyPin)
+router.put('/pin', exigirAdmin, validarNuevoPin, limiteIntentos('cambiar'), updatePin)
+export default router
