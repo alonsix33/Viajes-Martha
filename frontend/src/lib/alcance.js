@@ -48,8 +48,8 @@ export function alcance(saldo, viajes, hoy) {
   let tendencia = 0
   if (ahora.length >= MINIMO && antes.length >= MINIMO) {
     tendencia = centro(ahora) / centro(antes) - 1
-    const tm = mediana(ahora) / mediana(antes) - 1 // la mediana confirma: con dos tarifas, el promedio sola salta
-    if (Math.abs(tendencia) > UMBRAL && Math.abs(tm) > UMBRAL && Math.sign(tm) === Math.sign(tendencia)) costo = (costo + centro(ahora)) / 2
+    const tm = mediana(ahora) / mediana(antes) - 1 // la mediana confirma (y por más de S/ 1: 8 contra 9 es ruido); con dos tarifas, el promedio solo salta
+    if (Math.abs(tendencia) > UMBRAL && Math.abs(tm) > UMBRAL && Math.abs(mediana(ahora) - mediana(antes)) > 1 && Math.sign(tm) === Math.sign(tendencia)) costo = (costo + centro(ahora)) / 2
   }
   return { suficiente: true, costo, tendencia, viajes: Math.floor(Math.max(0, saldo) / costo + 1e-9) }
 }

@@ -60,22 +60,23 @@ export const AppProvider = ({ children }) => {
   const recargar = useCallback(async () => {
     // Si ya hay una lectura en vuelo, pudo salir antes del cambio que nos avisaron:
     // se pide otra al terminar, en vez de quedarse con la respuesta vieja.
-    // Devuelve true si los datos en pantalla quedaron al día.
+    // Devuelve los datos si la pantalla quedó al día, o null si no se pudo leer.
     if (pidiendo.current) { otraVez.current = true; return pidiendo.current }
     pidiendo.current = (async () => {
-      let ok = false
+      let ok = null
       do {
         otraVez.current = false
         try {
           const data = await getTransactions()
-          setMovs(data); setEstado('listo'); ok = true
+          setMovs(data); setEstado('listo'); ok = data
           const en = Date.now(); setGuardadoEn(en)
           try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ movs: data, en })) } catch { /* sin espacio: no pasa nada */ }
         } catch {
-          ok = false
+          ok = null
           setEstado(() => (hayDatos.current || localStorage.getItem(CLAVE_DATOS) ? 'sin-conexion' : 'error'))
           // Sabemos que hay algo nuevo y no se pudo leer: se reintenta solo, aunque el socket siga vivo
-          clearTimeout(reintento.current); reintento.current = setTimeout(() => recargarRef.current?.(), 5000)
+          clearTimeout(reintento.current)
+          if (modoRef.current) reintento.current = setTimeout(() => recargarRef.current?.(), 5000) // tras cerrar sesión, no
           otraVez.current = false
         }
       } while (otraVez.current)
@@ -86,6 +87,7 @@ export const AppProvider = ({ children }) => {
   }, [])
   const recargarRef = useRef(recargar); recargarRef.current = recargar
   const hayDatos = useRef(!!movs); hayDatos.current = !!movs
+  const modoRef = useRef(modo); modoRef.current = modo
 
   const mostrarAviso = useCallback((a) => setAviso({ ...a, id: Date.now() + Math.random() }), [])
   // Cierra solo el aviso indicado: si mientras tanto apareció otro (p. ej. «No se pudo deshacer»), ese se queda.
@@ -102,9 +104,11 @@ export const AppProvider = ({ children }) => {
       if (tipo === 'created' && modo === 'viewer' && data?.type === 'ingreso' && !data.restaurado) porAvisar = data
       clearTimeout(t)
       t = setTimeout(async () => {
-        const ok = await recargar()
-        // «Tu saldo ya está al día» solo cuando de verdad lo está
-        if (ok && porAvisar) { const data = porAvisar; porAvisar = null; avisarDeposito(data) }
+        const pendiente = porAvisar; porAvisar = null
+        const datos = await recargar()
+        // «Tu saldo ya está al día» solo si de verdad lo está y el depósito sigue ahí. Si la lectura
+        // falla, el aviso se descarta (el saldo se pone al día solo, sin aviso): no sale horas después.
+        if (pendiente && datos?.some((x) => x.id === pendiente.id)) avisarDeposito(pendiente)
       }, 120)
     }
     const avisarDeposito = (data) => {

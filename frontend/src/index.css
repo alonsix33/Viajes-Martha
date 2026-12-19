@@ -128,7 +128,6 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 .caja { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 16px; border-radius: var(--r-ctl); background: var(--sup); box-shadow: inset 0 0 0 1.5px rgba(13,30,36,.14); transition: box-shadow 160ms ease; }
 html.dark .caja { box-shadow: inset 0 0 0 1.5px rgba(234,244,246,.16); }
 .caja:focus-within { box-shadow: inset 0 0 0 2px var(--t600), 0 0 0 4px rgba(8,145,178,.16); }
-.caja.error { box-shadow: inset 0 0 0 2px var(--rojo); }
 .caja input, .caja textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; height: 56px; }
 .caja input::placeholder, .caja textarea::placeholder { color: var(--gris-3); }
 .caja .pre { color: var(--gris); font-weight: 560; }

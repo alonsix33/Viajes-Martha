@@ -16,7 +16,7 @@ export default function Inicio() {
     <div style={{ minHeight: '100vh' }}>
       <header className="cab turquesa">
         <div className="tope">
-          <h1 className="saludo" style={{ margin: 0 }}>{saludo()}, {quien}</h1>
+          <h1 className="saludo" style={{ margin: 0 }}>{saludo()}, <span style={{ whiteSpace: 'nowrap' }}>{quien}</span></h1>
           <div style={{ display: 'flex', gap: 8, flex: 'none' }}>
             <button type="button" className="bico vidrio pulsable" onClick={refrescar} aria-label="Actualizar">
               <Icono nombre="recargar" style={{ transition: 'transform 600ms var(--llega)', transform: girando ? 'rotate(360deg)' : 'none' }} />

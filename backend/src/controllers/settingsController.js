@@ -13,7 +13,7 @@ const coincide = async (pin, guardado) => {
   const a = Buffer.from((await hashPin(pin, sal)).split(':')[1], 'hex'), b = Buffer.from(h, 'hex')
   return a.length === b.length && crypto.timingSafeEqual(a, b)
 }
-const pinActual = async () => (await pool.query('SELECT pin_hash FROM settings ORDER BY id LIMIT 1')).rows[0]?.pin_hash
+const pinActual = async () => (await pool.query('SELECT pin_hash FROM settings WHERE pin_hash IS NOT NULL ORDER BY id LIMIT 1')).rows[0]?.pin_hash
 
 export const verifyPin = async (req, res) => {
   try {

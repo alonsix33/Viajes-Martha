@@ -39,3 +39,9 @@ test('PIN: con la IP falseada en cada intento, el tope global frena la ráfaga',
   const r = Array.from({ length: 200 }, (_, i) => llamar(`10.0.${i >> 8}.${i & 255}`, 'otro'))
   assert.equal(r.filter((x) => x.siguio).length, MAX_GLOBAL)
 })
+test('PIN: dos intentos a la vez y el correcto descuenta el suyo del total', () => {
+  const a = llamar('7.7.7.1', 'simul'); llamar('7.7.7.2', 'simul'); a.req.limpiarFallos()
+  // quedan 1 en el total: entran MAX_GLOBAL - 1 más
+  const r = Array.from({ length: MAX_GLOBAL + 5 }, (_, i) => llamar(`7.8.${i >> 8}.${i & 255}`, 'simul'))
+  assert.equal(r.filter((x) => x.siguio).length, MAX_GLOBAL - 1)
+})

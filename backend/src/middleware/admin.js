@@ -43,10 +43,11 @@ export const limiteIntentos = (grupo = 'entrar') => (req, res, next) => {
   const ip = `${grupo}:${req.ip || 'sin-ip'}`, global = `${grupo}:*`, ahora = Date.now()
   const lista = (fallos.get(ip) || []).filter((t) => ahora - t < VENTANA)
   const todos = (fallos.get(global) || []).filter((t) => ahora - t < VENTANA)
+  if (todos.length === MAX_GLOBAL) console.warn(`Tope global de intentos de PIN alcanzado (${grupo}). Se libera solo en 15 min o al reiniciar el servidor.`)
   if (lista.length >= MAX || todos.length >= MAX_GLOBAL) { fallos.set(ip, lista); fallos.set(global, todos); return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' }) }
   lista.push(ahora); todos.push(ahora); fallos.set(ip, lista); fallos.set(global, todos)
   // El PIN correcto borra la cuenta de esa IP y su intento en el total
-  req.limpiarFallos = () => { fallos.delete(ip); const i = todos.lastIndexOf(ahora); if (i !== -1) todos.splice(i, 1) }
+  req.limpiarFallos = () => { fallos.delete(ip); const arr = fallos.get(global); const i = arr ? arr.lastIndexOf(ahora) : -1; if (i !== -1) arr.splice(i, 1) }
   next()
 }
 // Que el mapa no crezca para siempre con IPs viejas
