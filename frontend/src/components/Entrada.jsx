@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { verifyPin } from '../services/api'
 import { Icono } from './ui'
@@ -17,10 +17,8 @@ export default function Entrada() {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [bloqueo, setBloqueo] = useState(leerBloqueo)
-  const campo = useRef(null)
   const bloqueado = bloqueo.hasta > Date.now()
 
-  useEffect(() => { if (pidiendoPin) setTimeout(() => campo.current?.focus(), 50) }, [pidiendoPin])
   useEffect(() => {
     if (!bloqueado) return undefined
     const t = setInterval(() => setBloqueo(leerBloqueo()), 15000)
@@ -33,9 +31,24 @@ export default function Entrada() {
     localStorage.setItem(CLAVE_BLOQUEO, JSON.stringify(b)); setBloqueo(b)
     setError(b.hasta > Date.now() ? '' : msg(MAX_INTENTOS - b.fallos))
     setPin('')
-    // El teclado sigue abierto para volver a intentar
-    setTimeout(() => campo.current?.focus(), 30)
   }
+
+  const tecla = (t) => {
+    if (bloqueado || cargando) return
+    navigator.vibrate?.(8)
+    setError('')
+    const v = t === 'borrar' ? pin.slice(0, -1) : (pin + t).slice(0, 6)
+    setPin(v)
+    // fuera del actualizador de estado: en desarrollo React lo llama dos veces y mandaría el PIN dos veces
+    if (v.length === 6 && pin.length < 6) setTimeout(() => enviar(v), 120) // se ve la sexta cajita llena antes de revisar
+  }
+  // También con teclado físico (computadora)
+  useEffect(() => {
+    if (!pidiendoPin) return undefined
+    const k = (e) => { if (/^\d$/.test(e.key)) tecla(e.key); else if (e.key === 'Backspace') tecla('borrar') }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  })
 
   const enviar = async (valor) => {
     if (valor.length !== 6 || bloqueado || cargando) return
@@ -47,18 +60,19 @@ export default function Entrada() {
     } catch (e) {
       if (e.response?.status === 401) fallo((n) => `PIN incorrecto. Te ${n === 1 ? 'queda 1 intento' : `quedan ${n} intentos`}.`)
       else if (e.response?.status === 429) { setError('Demasiados intentos. Prueba de nuevo en unos minutos.'); setPin('') }
-      else { setError('No hay conexión. Revisa el internet e inténtalo otra vez.'); setPin(''); setTimeout(() => campo.current?.focus(), 30) }
+      else { setError('No hay conexión. Revisa el internet e inténtalo otra vez.'); setPin('') }
     } finally { setCargando(false) }
   }
 
   return (
-    <div className="entrada" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <div className="turquesa" style={{ flex: 1, padding: 'calc(72px + var(--sup-arriba)) 22px 46px', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
-        <span className="entra" style={{ width: 68, height: 68, borderRadius: 20, background: '#fff', color: 'var(--m3)', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px -6px rgba(5,40,48,.45)' }}><Icono nombre="taxi" tam={36} peso="fill" /></span>
-        <h1 className="entra entra-2" style={{ fontSize: 40, fontWeight: 650, letterSpacing: '-.025em', margin: '22px 0 0', lineHeight: 1.05 }}>Taxi Martha</h1>
+    // Calza en el alto exacto: el turquesa se encoge; con el PIN, el teclado propio queda a la vista
+    <div className="entrada pantalla-fija">
+      <div className="turquesa" style={{ flex: 1, minHeight: 0, padding: `calc(${pidiendoPin ? 20 : 48}px + var(--sup-arriba)) 22px 46px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden' }}>
+        {!pidiendoPin && <span className="entra" style={{ width: 68, height: 68, borderRadius: 20, background: '#fff', color: 'var(--m3)', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px -6px rgba(5,40,48,.45)' }}><Icono nombre="taxi" tam={36} peso="fill" /></span>}
+        <h1 className="entra entra-2" style={{ fontSize: pidiendoPin ? 30 : 40, fontWeight: 650, letterSpacing: '-.025em', margin: '22px 0 0', lineHeight: 1.05 }}>Taxi Martha</h1>
         {!pidiendoPin && <p className="claro entra entra-3" style={{ fontSize: 18, margin: '8px 0 0' }}>Control de gastos</p>}
       </div>
-      <div style={{ background: 'var(--fondo)', borderRadius: 'var(--r-hoja) var(--r-hoja) 0 0', marginTop: -24, padding: '24px 18px calc(30px + var(--sup-abajo))', position: 'relative' }}>
+      <div style={{ flex: 'none', background: 'var(--fondo)', borderRadius: 'var(--r-hoja) var(--r-hoja) 0 0', marginTop: -24, padding: `${pidiendoPin ? 14 : 24}px 18px calc(${pidiendoPin ? 14 : 30}px + var(--sup-abajo))`, position: 'relative' }}>
         {!pidiendoPin ? (
           <div className="entra entra-3">
             <button type="button" className="pulsable btn-pri" style={perfil} onClick={() => login('viewer')}>
@@ -78,22 +92,21 @@ export default function Entrada() {
               onClick={() => { setPidiendoPin(false); setPin(''); setError('') }}><Icono nombre="atras" tam={20} /> Volver</button>
             <h2 style={{ fontSize: 22, fontWeight: 650, margin: '8px 0 0' }}>Ingresa tu PIN</h2>
             <p className="gris" style={{ fontSize: 16, margin: '4px 0 0' }}>Son 6 números</p>
-            {/* Un solo campo real, invisible, encima de las cajitas: así se abre el teclado numérico al tocarlas */}
-            <label style={{ position: 'relative', display: 'block' }}>
-              <span className="sr">PIN de 6 números</span>
-              <div className={`pin ${error && !cargando ? 'error' : ''}`} aria-hidden="true">
-                {Array.from({ length: 6 }, (_, i) => <span key={i} className={i < pin.length ? 'lleno' : ''} />)}
-              </div>
-              <input ref={campo} value={pin} inputMode="numeric" pattern="[0-9]*" autoComplete="one-time-code" maxLength={6} disabled={bloqueado} readOnly={cargando}
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setPin(v); setError(''); if (v.length === 6) enviar(v) }}
-                style={{ position: 'absolute', inset: 0, opacity: 0, width: '100%', fontSize: 16 }} />
-            </label>
+            {/* Teclado propio, como en las apps de banco: no aparece el del iPhone, nada queda tapado */}
+            <div className={`pin ${error && !cargando ? 'error' : ''}`} aria-hidden="true">
+              {Array.from({ length: 6 }, (_, i) => <span key={i} className={i < pin.length ? 'lleno' : ''} />)}
+            </div>
+            <span className="sr" aria-live="polite">{pin.length} de 6 números</span>
             <div role="alert" style={{ minHeight: 24, display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center', color: 'var(--rojo)', fontSize: 16, fontWeight: 560, textAlign: 'center' }}>
               {(bloqueado || error) && <><Icono nombre="alerta" tam={20} peso="bold" />{bloqueado ? `Demasiados intentos. Prueba de nuevo en ${plazo(bloqueo.hasta)}.` : error}</>}
+              {cargando && !error && <span className="gris">Revisando…</span>}
             </div>
-            <button type="submit" className="pulsable btn btn-pri" style={{ marginTop: 10 }} disabled={pin.length !== 6 || bloqueado || cargando}>
-              {cargando ? 'Revisando…' : 'Ingresar'}
-            </button>
+            <div className="numpad" role="group" aria-label="Teclado del PIN">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => <button key={d} type="button" onClick={() => tecla(d)} disabled={bloqueado || cargando}>{d}</button>)}
+              <span />
+              <button type="button" onClick={() => tecla('0')} disabled={bloqueado || cargando}>0</button>
+              <button type="button" className="vacia" onClick={() => tecla('borrar')} disabled={bloqueado || cargando || !pin.length} aria-label="Borrar"><Icono nombre="borrarTecla" tam={26} /></button>
+            </div>
           </form>
         )}
       </div>

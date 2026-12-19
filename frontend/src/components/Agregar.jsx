@@ -63,7 +63,7 @@ export default function Agregar() {
   }
 
   return (
-    <div style={{ minHeight: '100vh' }}>
+    <div style={{ minHeight: '100%' }}>
       <header style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 'calc(12px + var(--sup-arriba)) 18px 14px' }}>
         <button type="button" className="bico pulsable" style={{ marginLeft: -10 }} onClick={atras} aria-label="Volver"><Icono nombre="atras" tam={24} /></button>
         <h1 style={{ fontSize: 21, fontWeight: 650, margin: 0 }}>{tipo === 'gasto' ? 'Nuevo viaje' : 'Nuevo depósito'}</h1>

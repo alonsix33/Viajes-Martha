@@ -18,7 +18,7 @@ const CLAVE_DATOS = 'taxi_martha_datos'
 
 function aplicarTema(oscuro) {
   document.documentElement.classList.toggle('dark', oscuro)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#071316' : '#0891B2')
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#000000' : '#0891B2')
 }
 
 /** Todo lo que muestran las pantallas sale de la lista de movimientos, en hora de Lima. */
