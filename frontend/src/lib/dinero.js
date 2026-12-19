@@ -1,0 +1,22 @@
+/**
+ * Montos en soles. La base los devuelve como texto («12.00»): todo pasa por
+ * `aNumero` antes de sumar o formatear. Ese era el error del CSV roto.
+ */
+export const aNumero = (v) => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0 }
+
+/** «2,505.00» */
+export const formato = (v) => Math.abs(aNumero(v)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/** Las piezas de un monto para componerlo como tipografía: signo, enteros y céntimos. */
+export const piezas = (v) => { const n = aNumero(v); const [entero, cent] = formato(n).split('.'); return { negativo: n < 0, entero, cent } }
+
+/** Texto plano: «S/ 2,505.00» (espacio duro), con «−» si es negativo. */
+export const soles = (v) => `${aNumero(v) < 0 ? '−' : ''}S/\u00A0${formato(v)}`
+
+/** Lo que se escribe en el campo de monto: acepta coma o punto, máximo dos decimales. */
+export const limpiarMonto = (texto) => {
+  let t = String(texto).replace(',', '.').replace(/[^\d.]/g, '')
+  const i = t.indexOf('.')
+  if (i !== -1) t = t.slice(0, i + 1) + t.slice(i + 1).replace(/\./g, '').slice(0, 2)
+  return t.replace(/^0+(?=\d)/, '')
+}

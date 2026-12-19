@@ -1,20 +1,29 @@
 <!doctype html>
-<html lang="es">
+<html lang="es-PE">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="description" content="Aplicación de gestión de gastos e ingresos para taxi" />
-    <meta name="theme-color" content="#06B6D4" />
+    <!-- viewport-fit=cover: la cabecera turquesa llega hasta arriba y se respetan las áreas seguras del iPhone -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Saldo, viajes y depósitos de Taxi Martha" />
+    <meta name="theme-color" content="#0891B2" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Taxi Martha" />
-
-    <!-- PWA Meta Tags -->
-    <link rel="manifest" href="/manifest.json" />
-    <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
-    <link rel="apple-touch-icon" href="/icon-192.svg" />
-
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <title>Taxi Martha</title>
+    <script>
+      // Antes de pintar: modo oscuro y fondo correctos, sin destello blanco al abrir
+      try {
+        if (localStorage.getItem('taxi_martha_dark_mode') === 'true') {
+          document.documentElement.classList.add('dark')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#071316')
+        }
+      } catch (e) {}
+    </script>
+    <style>html{background:#F1F5F6}html.dark{background:#071316}</style>
   </head>
   <body>
     <div id="root"></div>
