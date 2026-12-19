@@ -60,7 +60,10 @@ export const updateTransaction = async (req, res) => {
     if (type !== undefined && type !== 'ingreso' && type !== 'gasto') return res.status(400).json({ error: 'Tipo debe ser "ingreso" o "gasto"' })
     const monto = amount === undefined ? undefined : montoValido(amount)
     if (monto === null) return res.status(400).json({ error: 'El monto debe ser mayor a 0 y menor a 100,000' })
-    const fecha = fechaValida(date)
+    // Un movimiento antiguo (o restaurado) anterior a 2020 se puede editar si no se le cambia el día
+    const diaActual = actual.date ? String(actual.date).slice(0, 10) : null
+    let fecha = fechaValida(date)
+    if (fecha === null && fechaValida(date, '1990-01-01')?.slice(0, 10) === diaActual) fecha = fechaValida(date, '1990-01-01')
     if (fecha === null) return res.status(400).json({ error: 'Fecha inválida' })
     const tipoFinal = type ?? actual.type
     const desc = description === undefined ? undefined : descValida(description)

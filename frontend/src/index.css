@@ -19,7 +19,7 @@
   --n3: 0 0 0 1px rgba(11,78,92,.05), 0 10px 24px -6px rgba(11,78,92,.22), 0 30px 60px -20px rgba(11,78,92,.35);
   --r-hoja: 28px; --r-tj: 20px; --r-ctl: 16px; --r-chip: 12px;
   --llega: cubic-bezier(.2,.8,.2,1); --se-va: cubic-bezier(.4,0,1,1); --rebote: cubic-bezier(.34,1.56,.64,1);
-  --grano: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+  --grano: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .32 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
   --sup-arriba: env(safe-area-inset-top, 0px); --sup-abajo: env(safe-area-inset-bottom, 0px);
   color-scheme: light;
 }
@@ -66,12 +66,12 @@ input, textarea { font-size: 18px; } /* 16 px o más: iOS no hace zoom al enfoca
 .tope { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .bico { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 14px; flex: none; }
 .turquesa .bico.vidrio { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
-.saludo { font-size: clamp(19px, 5.6vw, 22px); font-weight: 650; letter-spacing: -.01em; }
+.saludo { font-size: clamp(18px, 5.2vw, 22px); font-weight: 650; letter-spacing: -.01em; }
 .claro { color: #fff; } /* antes #DDF4F8: 2,6:1 sobre el turquesa claro */
 .saldo .rot { font-size: 16px; font-weight: 500; }
 .cifra-saldo { font-family: 'Golos Text Variable', 'Geist Variable', -apple-system, sans-serif; font-size: clamp(32px, 12.4vw, 54px); font-weight: 640; line-height: 1; margin-top: 8px; text-shadow: 0 1px 0 rgba(5,40,48,.12); }
-.cifra-saldo .sim { font-size: .5em; vertical-align: .12em; margin-right: .18em; color: #D4F1F6; }
-.cifra-saldo .cent { font-size: .56em; font-weight: 560; color: #D4F1F6; }
+.cifra-saldo .sim { font-size: .5em; vertical-align: .12em; margin-right: .18em; color: #fff; }
+.cifra-saldo .cent { font-size: .56em; font-weight: 560; color: #fff; }
 .titulo-h { font-size: 21px; font-weight: 650; } .sub-h { font-size: 15.5px; }
 
 /* ── Superficies ── */

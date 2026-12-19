@@ -34,12 +34,19 @@ export async function exigirAdmin(req, res, next) {
  */
 const fallos = new Map()
 const VENTANA = 15 * 60 * 1000, MAX = 5
-export function limiteIntentos(req, res, next) {
-  const ip = req.ip || 'sin-ip', ahora = Date.now()
+// Tope para todas las IPs juntas: si el proxy no entrega la IP real (o alguien la falsea en
+// X-Forwarded-For), el límite por IP no sirve. Solo frena entradas nuevas: el permiso de
+// Alonso ya guardado en su teléfono sigue valiendo.
+export const MAX_GLOBAL = 30
+/** `grupo` separa contadores: cambiar el PIN no gasta los intentos de entrar. */
+export const limiteIntentos = (grupo = 'entrar') => (req, res, next) => {
+  const ip = `${grupo}:${req.ip || 'sin-ip'}`, global = `${grupo}:*`, ahora = Date.now()
   const lista = (fallos.get(ip) || []).filter((t) => ahora - t < VENTANA)
-  if (lista.length >= MAX) { fallos.set(ip, lista); return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' }) }
-  lista.push(ahora); fallos.set(ip, lista)
-  req.limpiarFallos = () => fallos.delete(ip)
+  const todos = (fallos.get(global) || []).filter((t) => ahora - t < VENTANA)
+  if (lista.length >= MAX || todos.length >= MAX_GLOBAL) { fallos.set(ip, lista); fallos.set(global, todos); return res.status(429).json({ error: 'Demasiados intentos. Prueba en unos minutos.' }) }
+  lista.push(ahora); todos.push(ahora); fallos.set(ip, lista); fallos.set(global, todos)
+  // El PIN correcto borra la cuenta de esa IP y su intento en el total
+  req.limpiarFallos = () => { fallos.delete(ip); const i = todos.lastIndexOf(ahora); if (i !== -1) todos.splice(i, 1) }
   next()
 }
 // Que el mapa no crezca para siempre con IPs viejas

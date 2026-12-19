@@ -9,7 +9,9 @@ describe('montos', () => {
   it('el campo de monto acepta coma y corta a dos decimales', () => {
     expect(limpiarMonto('12,50')).toBe('12.50'); expect(limpiarMonto('12,5')).toBe('12.5'); expect(limpiarMonto('1.234')).toBe('1.23'); expect(limpiarMonto('0017')).toBe('17'); expect(limpiarMonto('1.2.3')).toBe('1.23'); expect(limpiarMonto('S/ 9')).toBe('9')
     // pegado del banco: la coma es de miles
-    expect(limpiarMonto('S/ 1,200.00')).toBe('1200.00'); expect(limpiarMonto('1,234.50')).toBe('1234.50'); expect(limpiarMonto('1,200')).toBe('1200'); expect(limpiarMonto('12,345,678')).toBe('12345678')
+    expect(limpiarMonto('S/ 1,200.00')).toBe('1200.00'); expect(limpiarMonto('1,234.50')).toBe('1234.50'); expect(limpiarMonto('1,200')).toBe('1200'); expect(limpiarMonto('12,345,678')).toBe('12345678'); expect(limpiarMonto('1.200,50')).toBe('1200.50')
+    // una coma decimal con 1 o 2 cifras, o un monto ya con punto, no se toma como miles
+    expect(limpiarMonto('1,25')).toBe('1.25'); expect(limpiarMonto('12,3')).toBe('12.3')
   })
 })
 describe('historial en CSV (antes estaba roto)', () => {

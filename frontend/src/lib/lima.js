@@ -61,9 +61,11 @@ export const horaCorta = (fecha) => new Intl.DateTimeFormat('es-PE', { timeZone:
 
 /** «Lo que ves es de las 7:30 p. m.» solo si es de hoy; si no, con el día (antes parecía de hoy). */
 export function textoGuardado(en, ahora = new Date()) {
+  if (!Number.isFinite(en)) return 'Lo que ves es de la última vez que hubo señal.'
   const d = new Date(en), dia = hoyLima(d), hoy = hoyLima(ahora)
-  const hora = horaCorta(d).replace(/\.$/, '')
+  const h = horaCorta(d).replace(/\.$/, '')
+  const hora = (h.startsWith('1:') ? 'la ' : 'las ') + h // «de la 1:05», «de las 2:05»
   const ayer = hoyLima(new Date(ahora.getTime() - 864e5))
-  const cuando = dia === hoy ? `de las ${hora}` : dia === ayer ? `de ayer a las ${hora}` : `del ${diaMes(dia)}`
+  const cuando = dia === hoy ? `de ${hora}` : dia === ayer ? `de ayer a ${hora}` : `del ${diaMes(dia)}`
   return `Lo que ves es ${cuando}.`
 }

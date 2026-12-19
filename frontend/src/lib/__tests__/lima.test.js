@@ -44,5 +44,8 @@ describe('fechas en hora de Lima', () => {
     expect(textoGuardado(new Date('2026-12-19T14:30:00Z').getTime(), ahora)).toBe('Lo que ves es de las 9:30 a. m.')
     expect(textoGuardado(new Date('2026-12-19T00:30:00Z').getTime(), ahora)).toBe('Lo que ves es de ayer a las 7:30 p. m.')
     expect(textoGuardado(new Date('2026-12-15T15:00:00Z').getTime(), ahora)).toBe('Lo que ves es del 15 de diciembre.')
+    expect(textoGuardado(new Date('2026-12-19T06:05:00Z').getTime(), ahora)).toBe('Lo que ves es de la 1:05 a. m.')
+    expect(textoGuardado(null, ahora)).toBe('Lo que ves es de la última vez que hubo señal.')
+    expect(textoGuardado(undefined, ahora)).toBe('Lo que ves es de la última vez que hubo señal.')
   })
 })

@@ -31,7 +31,7 @@ export default function Ajustes() {
     } finally { setDescargando(false) }
   }
   // Se guarda en cada teléfono: lo dice, para que Martha no lea «nunca» si Alonso ya descargó
-  const ultimaTexto = ultima?.length === 10 ? `En este teléfono: ${ultima === hoyLima() ? 'hoy' : diaMes(ultima)}` : 'Un archivo para Excel con todos los movimientos'
+  const ultimaTexto = ultima?.length === 10 ? `Última descarga en este teléfono: ${ultima === hoyLima() ? 'hoy' : diaMes(ultima)}` : 'Un archivo para Excel con todos los movimientos'
 
   return (
     <div style={{ minHeight: '100vh' }}>

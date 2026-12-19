@@ -27,7 +27,8 @@ export default function Agregar() {
   const [params] = useSearchParams()
   const { recargar } = useApp()
   // Si la sesión venció al guardar, lo escrito se guarda aquí y vuelve tras ingresar el PIN
-  const [borrador] = useState(() => { try { const b = JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR)); sessionStorage.removeItem(CLAVE_BORRADOR); return b } catch { return null } })
+  const [borrador] = useState(() => { try { return JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR)) } catch { return null } })
+  useEffect(() => { sessionStorage.removeItem(CLAVE_BORRADOR) }, []) // se borra fuera del inicializador (StrictMode lo llama dos veces)
   const [tipo, setTipo] = useState(borrador?.tipo ?? (params.get('type') === 'ingreso' ? 'ingreso' : 'gasto'))
   const [monto, setMonto] = useState(borrador?.monto ?? '')
   const [desc, setDesc] = useState(borrador?.desc ?? '')
@@ -81,7 +82,7 @@ export default function Agregar() {
         </div>
         <div className="campo">
           <label htmlFor="desc">{tipo === 'gasto' ? '¿A dónde fue?' : 'Nota (opcional)'}</label>
-          <div className={`caja ${valor > 0 && faltaDesc && desc.trim() ? 'error' : ''}`}><input id="desc" maxLength={120} autoComplete="off" placeholder={tipo === 'gasto' ? 'Por ejemplo: Casa a la clínica' : 'Por ejemplo: Depósito semanal'} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
+          <div className="caja"><input id="desc" maxLength={120} autoComplete="off" placeholder={tipo === 'gasto' ? 'Por ejemplo: Casa a la clínica' : 'Por ejemplo: Depósito semanal'} value={desc} onChange={(e) => setDesc(e.target.value)} /></div>
           {valor > 0 && faltaDesc && <div className="ayuda">Escribe a dónde fue (3 letras o más) para poder guardar.</div>}
         </div>
         <div className="campo"><label htmlFor="fecha">Fecha</label><CampoFecha id="fecha" dia={dia} onCambiar={setDia} /></div>

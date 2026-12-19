@@ -105,6 +105,8 @@ export const initializeDatabase = async () => {
     // servidor (despliegue a medias o vuelta atrás): ese PIN pasa a hash y el texto se borra.
     const sinHash = await client.query(`SELECT id, pin FROM settings WHERE pin_hash IS NULL OR (pin IS NOT NULL AND pin <> '------')`);
     for (const fila of sinHash.rows) {
+      // Solo un PIN de 6 dígitos: hashear «null» o «------» dejaría a Alonso afuera sin aviso
+      if (!/^\d{6}$/.test(String(fila.pin ?? ''))) { console.error(`PIN sin hash y no válido en settings.id=${fila.id}: no se migra`); continue }
       await client.query(`UPDATE settings SET pin_hash = $1, pin = '------' WHERE id = $2`, [await hashPin(fila.pin), fila.id]);
     }
 

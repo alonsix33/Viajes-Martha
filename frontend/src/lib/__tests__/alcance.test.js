@@ -51,5 +51,17 @@ describe('«Alcanza para»: casos límite', () => {
     expect(Math.abs(r.tendencia)).toBeLessThan(0.1); expect(r.viajes).toBe(10)
     expect(Math.abs(alcance(100, [{ monto: 17, dia: d(1) }, { monto: 20, dia: d(1) }, ...base], HOY).tendencia)).toBeLessThan(0.1)
   })
+  it('dos tarifas habituales (8 la corta, 25 la larga): no promete de más', () => {
+    const mezcla = serie(40, 3, (i) => ((i + 5) % 10 < 3 ? 25 : 8))
+    const recientes = mezcla.filter((v) => v.dia >= d(60)), media = recientes.reduce((s, v) => s + v.monto, 0) / recientes.length
+    expect(alcance(100, mezcla, HOY).viajes).toBeLessThanOrEqual(Math.floor(100 / media))
+  })
+  it('con dos tarifas estables, la mezcla no se toma como tendencia (el costo es el promedio ponderado)', () => {
+    // los 7 viajes recientes traen tres de 25: el promedio sin extremos salta, la mediana no
+    const x = serie(40, 3, (i) => (i % 10 < 3 ? 25 : 8))
+    const w = (v) => Math.pow(0.5, (Date.UTC(2026, 11, 18) - Date.parse(v.dia)) / 864e5 / 30)
+    const pesado = x.reduce((s, v) => s + v.monto * w(v), 0) / x.reduce((s, v) => s + w(v), 0)
+    expect(alcance(100, x, HOY).costo).toBeCloseTo(pesado, 9)
+  })
   it('29 viajes se redondea a 25, no a 30', () => expect(textoAlcance({ suficiente: true, viajes: 29 }, 100)).toBe('unos 25 viajes'))
 })

@@ -46,7 +46,7 @@ export default function Historial() {
         lugar: 'abajo', icono: 'borrar', titulo: t.type === 'gasto' ? 'Viaje eliminado' : 'Depósito eliminado', detalle: `${nombre(t)} · ${soles(t.amount)}`, accion: 'Deshacer', dura: 5000,
         onAccion: async () => {
           try { await createTransaction({ type: t.type, amount: aNumero(t.amount), description: t.description ?? '', date: paraGuardar(diaDe(t.date)), restaurado: true }); recargar() }
-          catch { mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo deshacer', detalle: 'Revisa el internet y vuelve a anotarlo.', dura: 4000 }) }
+          catch (e) { mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo deshacer', detalle: e.response?.status === 401 ? 'Tu sesión venció. Ingresa tu PIN y vuelve a anotarlo.' : e.response ? 'Vuelve a anotarlo desde «Agregar».' : 'Revisa el internet y vuelve a anotarlo.', dura: 6000 }) }
         },
       })
     } catch { mostrarAviso({ lugar: 'abajo', icono: 'alerta', titulo: 'No se pudo eliminar', detalle: 'Revisa el internet e inténtalo otra vez.', dura: 4000 }) }

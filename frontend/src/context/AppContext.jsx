@@ -35,7 +35,7 @@ export function derivar(movs, hoy = hoyLima()) {
       else { gastado += monto; viajesMes++ }
     }
     if (t.type === 'gasto') viajes.push({ monto, dia })
-    const clave = (x) => `${diaDe(x.date)}|${x.created_at ?? ''}|${String(x.id).padStart(10, '0')}`
+    const clave = (x) => `${diaDe(x.date)}|${x.created_at ?? '0'}|${String(x.id).padStart(10, '0')}`
     if (t.type === 'ingreso' && (!ultimoDeposito || clave(t) > clave(ultimoDeposito))) ultimoDeposito = t
     if (t.type === 'gasto' && (!ultimoViaje || clave(t) > clave(ultimoViaje))) ultimoViaje = t
   }
@@ -53,30 +53,39 @@ export const AppProvider = ({ children }) => {
   const [aviso, setAviso] = useState(null)
   const pidiendo = useRef(null)
   const otraVez = useRef(false)
+  const reintento = useRef(null)
 
   useEffect(() => { aplicarTema(isDark) }, [isDark])
 
   const recargar = useCallback(async () => {
     // Si ya hay una lectura en vuelo, pudo salir antes del cambio que nos avisaron:
     // se pide otra al terminar, en vez de quedarse con la respuesta vieja.
+    // Devuelve true si los datos en pantalla quedaron al día.
     if (pidiendo.current) { otraVez.current = true; return pidiendo.current }
     pidiendo.current = (async () => {
+      let ok = false
       do {
         otraVez.current = false
         try {
           const data = await getTransactions()
-          setMovs(data); setEstado('listo')
+          setMovs(data); setEstado('listo'); ok = true
           const en = Date.now(); setGuardadoEn(en)
           try { localStorage.setItem(CLAVE_DATOS, JSON.stringify({ movs: data, en })) } catch { /* sin espacio: no pasa nada */ }
         } catch {
-          setEstado(() => (movs || localStorage.getItem(CLAVE_DATOS) ? 'sin-conexion' : 'error'))
+          ok = false
+          setEstado(() => (hayDatos.current || localStorage.getItem(CLAVE_DATOS) ? 'sin-conexion' : 'error'))
+          // Sabemos que hay algo nuevo y no se pudo leer: se reintenta solo, aunque el socket siga vivo
+          clearTimeout(reintento.current); reintento.current = setTimeout(() => recargarRef.current?.(), 5000)
           otraVez.current = false
         }
       } while (otraVez.current)
       pidiendo.current = null
+      return ok
     })()
     return pidiendo.current
-  }, [movs])
+  }, [])
+  const recargarRef = useRef(recargar); recargarRef.current = recargar
+  const hayDatos = useRef(!!movs); hayDatos.current = !!movs
 
   const mostrarAviso = useCallback((a) => setAviso({ ...a, id: Date.now() + Math.random() }), [])
   // Cierra solo el aviso indicado: si mientras tanto apareció otro (p. ej. «No se pudo deshacer»), ese se queda.
@@ -87,13 +96,19 @@ export const AppProvider = ({ children }) => {
     if (!modo) return undefined
     recargar()
     const s = conectar()
-    let t = null
+    let t = null, porAvisar = null
     const cambio = (tipo) => (data) => {
-      clearTimeout(t); t = setTimeout(recargar, 120)
       // El aviso es para Marta. Alonso es quien deposita: el evento puede llegar antes que la respuesta de su propio guardado.
-      if (tipo === 'created' && modo === 'viewer' && data?.type === 'ingreso' && !data.restaurado) {
-        mostrarAviso({ lugar: 'arriba', icono: 'deposito', titulo: `Se depositó ${'S/\u00A0'}${aNumero(data.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, detalle: 'Tu saldo ya está al día', dura: 3200 })
-      }
+      if (tipo === 'created' && modo === 'viewer' && data?.type === 'ingreso' && !data.restaurado) porAvisar = data
+      clearTimeout(t)
+      t = setTimeout(async () => {
+        const ok = await recargar()
+        // «Tu saldo ya está al día» solo cuando de verdad lo está
+        if (ok && porAvisar) { const data = porAvisar; porAvisar = null; avisarDeposito(data) }
+      }, 120)
+    }
+    const avisarDeposito = (data) => {
+      mostrarAviso({ lugar: 'arriba', icono: 'deposito', titulo: `Se depositó ${'S/\u00A0'}${aNumero(data.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, detalle: 'Tu saldo ya está al día', dura: 3200 })
     }
     const c = cambio('created'), u = cambio('updated'), d = cambio('deleted')
     s.on('transaction:created', c); s.on('transaction:updated', u); s.on('transaction:deleted', d)
@@ -103,16 +118,17 @@ export const AppProvider = ({ children }) => {
     window.addEventListener('online', recargar)
     window.addEventListener('pageshow', recargar) // volver desde la memoria del navegador
     return () => {
-      clearTimeout(t)
+      clearTimeout(t); clearTimeout(reintento.current)
       s.off('transaction:created', c); s.off('transaction:updated', u); s.off('transaction:deleted', d); s.off('connect', recargar)
       document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', recargar); window.removeEventListener('pageshow', recargar)
     }
-    // recargar cambia con movs; la suscripción se arma una vez por sesión
+    // la suscripción se arma una vez por sesión
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modo])
 
   const login = useCallback((m, token) => {
     if (m === 'admin') guardarToken(token)
+    else sessionStorage.removeItem('taxi_martha_borrador') // un borrador de Alonso no debe esperar en el teléfono de Martha
     localStorage.setItem(CLAVE_MODO, m); setModo(m)
   }, [])
   const logout = useCallback(() => {

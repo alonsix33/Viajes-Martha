@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { limiteIntentos } from '../src/middleware/admin.js'
+import { limiteIntentos, MAX_GLOBAL } from '../src/middleware/admin.js'
 import { hashPin } from '../src/controllers/settingsController.js'
 import { idValido } from '../src/lib/validar.js'
 
-const llamar = (ip) => {
+const llamar = (ip, grupo = 'entrar') => {
   let estado = 200, siguio = false
   const req = { ip }, res = { status(c) { estado = c; return this }, json() { return this } }
-  limiteIntentos(req, res, () => { siguio = true })
+  limiteIntentos(grupo)(req, res, () => { siguio = true })
   return { estado, siguio, req }
 }
 
@@ -29,4 +29,13 @@ test('hash del PIN: asíncrono, con sal, y no es el PIN', async () => {
 })
 test('ids fuera del entero de Postgres no llegan a la base (antes 500)', () => {
   assert.equal(idValido('2147483647'), 2147483647); assert.equal(idValido('2147483648'), null); assert.equal(idValido('9999999999'), null)
+})
+test('PIN: cambiar el PIN no gasta los intentos de entrar', () => {
+  for (let i = 0; i < 5; i++) llamar('9.9.9.3', 'cambiar')
+  assert.equal(llamar('9.9.9.3', 'cambiar').estado, 429)
+  assert.equal(llamar('9.9.9.3').siguio, true)
+})
+test('PIN: con la IP falseada en cada intento, el tope global frena la ráfaga', () => {
+  const r = Array.from({ length: 200 }, (_, i) => llamar(`10.0.${i >> 8}.${i & 255}`, 'otro'))
+  assert.equal(r.filter((x) => x.siguio).length, MAX_GLOBAL)
 })

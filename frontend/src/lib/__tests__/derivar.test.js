@@ -17,5 +17,12 @@ describe('Cifras de Inicio (derivar)', () => {
   it('saldo sin errores de coma flotante', () => expect(d.saldo).toBe(263.8))
   it('el mes se toma del día de Lima', () => { expect(d.depositado).toBe(300.3); expect(d.gastado).toBe(27.5); expect(d.viajesMes).toBe(3) })
   it('el último del mismo día lo decide la hora en que se anotó', () => { expect(d.ultimoViaje.id).toBe(4); expect(d.ultimoDeposito.id).toBe(7) })
+  it('céntimos: 0.10 + 0.20 da 0.30, no 0.30000000000000004', () => {
+    expect(derivar([mov(1, 'ingreso', '0.10', '2026-12-02T12:00:00'), mov(2, 'ingreso', '0.20', '2026-12-02T12:00:00')], '2026-12-19').saldo).toBe(0.3)
+  })
+  it('un movimiento sin hora de anotación no le gana al anotado ese mismo día', () => {
+    const e = derivar([mov(1, 'gasto', '5', '2026-12-18T12:00:00', null), mov(2, 'gasto', '6', '2026-12-18T12:00:00', '2026-12-18T09:00:00')], '2026-12-19')
+    expect(e.ultimoViaje.id).toBe(2)
+  })
   it('al cambiar de mes, «este mes» empieza en cero', () => { const e = derivar(movs, '2027-01-01'); expect(e.depositado).toBe(0); expect(e.viajesMes).toBe(0); expect(e.saldo).toBe(263.8) })
 })
