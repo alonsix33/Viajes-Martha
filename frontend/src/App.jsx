@@ -12,14 +12,10 @@ function Rutas() {
   const { isAuthenticated, isAdmin } = useApp()
   const { pathname } = useLocation()
   const { isDark } = useApp()
-  // La barra de estado del iPhone toma el color de lo de arriba de la pantalla: turquesa donde hay
-  // cabecera turquesa, el fondo donde no. En iOS 26 se muestrea de la página; theme-color para los demás.
-  const conCabecera = !isAuthenticated || pathname === '/' || pathname === '/history'
+  // Bajo la barra de estado siempre queda el fondo (las cabeceras turquesa son tarjetas que empiezan más abajo)
   useEffect(() => {
-    const color = conCabecera ? (isDark ? '#0A6478' : '#0896B3') : (isDark ? '#000000' : '#F1F5F6')
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color)
-    document.documentElement.style.setProperty('--barra-estado', color)
-  }, [conCabecera, isDark])
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#000000' : '#F1F5F6')
+  }, [isDark])
   // Cada pantalla parte arriba (el documento es el que se desplaza)
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [pathname, isAuthenticated])
   // Cada pantalla tiene su propio desplazamiento y se crea de nuevo al entrar: siempre parte arriba
@@ -43,11 +39,6 @@ export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
-        {/* iOS 26 tiñe su vidrio de arriba con un elemento fijo de color plano pegado al borde:
-            esta franja, del alto de la barra de estado, le da el color de lo que hay arriba en cada
-            pantalla (antes tomaba el fondo general, casi blanco, y se veía una raya sobre el turquesa).
-            En el iPhone 7 mide 0. */}
-        <div className="tinte-arriba" aria-hidden="true" />
         <div className="marco">
           <Rutas />
           <Avisos />

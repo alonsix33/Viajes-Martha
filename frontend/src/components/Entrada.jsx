@@ -65,29 +65,29 @@ export default function Entrada() {
   }
 
   return (
-    // Calza en el alto exacto: el turquesa se encoge; con el PIN, el teclado propio queda a la vista
-    <div className="entrada pantalla-fija">
-      <div className="turquesa" style={{ flex: 1, minHeight: 0, padding: `calc(${pidiendoPin ? 20 : 48}px + var(--sup-arriba)) 22px 46px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden' }}>
-        {!pidiendoPin && <span className="entra" style={{ width: 68, height: 68, borderRadius: 20, background: '#fff', color: 'var(--m3)', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px -6px rgba(5,40,48,.45)' }}><Icono nombre="taxi" tam={36} peso="fill" /></span>}
-        <h1 className="entra entra-2" style={{ fontSize: pidiendoPin ? 30 : 40, fontWeight: 650, letterSpacing: '-.025em', margin: '22px 0 0', lineHeight: 1.05 }}>Taxi Martha</h1>
-        {!pidiendoPin && <p className="claro entra entra-3" style={{ fontSize: 18, margin: '8px 0 0' }}>Control de gastos</p>}
+    // Bienvenida B: saludo grande y dos tarjetas abajo, al alcance del pulgar. Arriba queda el fondo
+    // (el velo de iOS 26 bajo la hora no se nota). Calza en el alto exacto, también con el PIN.
+    <div className="entrada pantalla-fija" style={{ padding: 'calc(var(--sup-arriba) + 18px) 20px calc(22px + var(--sup-abajo))' }}>
+      <div className="entra" style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 'none' }}>
+        <span className="icono-app" aria-hidden="true"><Icono nombre="taxi" tam={24} peso="fill" /></span>
+        <span style={{ fontSize: 19, fontWeight: 650 }}>Taxi Martha</span>
       </div>
-      <div style={{ flex: 'none', background: 'var(--fondo)', borderRadius: 'var(--r-hoja) var(--r-hoja) 0 0', marginTop: -24, padding: `${pidiendoPin ? 14 : 24}px 18px calc(${pidiendoPin ? 14 : 30}px + var(--sup-abajo))`, position: 'relative' }}>
         {!pidiendoPin ? (
-          <div className="entra entra-3">
-            <button type="button" className="pulsable btn-pri" style={perfil} onClick={() => login('viewer')}>
-              <span style={{ ...icPerfil, background: 'rgba(255,255,255,.16)' }}><Icono nombre="ojo" tam={26} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>Soy Martha<small style={{ ...small, color: '#DDF4F8' }}>Ver saldo e historial</small></span>
-              <Icono nombre="flecha" />
-            </button>
-            <button type="button" className="pulsable btn-sec" style={{ ...perfil, marginTop: 10 }} onClick={() => setPidiendoPin(true)}>
-              <span style={{ ...icPerfil, background: 'var(--sup-2)', color: 'var(--tinta-2)' }}><Icono nombre="candado" tam={26} /></span>
-              <span style={{ flex: 1, minWidth: 0 }}>Soy Alonso<small style={{ ...small, color: 'var(--gris)' }}>Administrar gastos</small></span>
-              <Icono nombre="flecha" />
-            </button>
-          </div>
+          <>
+            <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+              <h1 className="entra entra-2 hola">Hola.<br /><span className="gris">¿Quién entra hoy?</span></h1>
+            </div>
+            <div className="entra entra-3" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 12, flex: 'none' }}>
+              <button type="button" className="pulsable mosaico pri quien" onClick={() => login('viewer')} aria-label="Soy Martha, ver mi saldo">
+                <span className="ic inicial">M</span><span>Martha<small>Ver mi saldo</small></span>
+              </button>
+              <button type="button" className="pulsable mosaico sec quien" onClick={() => setPidiendoPin(true)} aria-label="Soy Alonso, administrar con PIN">
+                <span className="ic inicial">A</span><span>Alonso<small className="gris">Administrar</small></span>
+              </button>
+            </div>
+          </>
         ) : (
-          <form onSubmit={(e) => { e.preventDefault(); enviar(pin) }} className="entra">
+          <form onSubmit={(e) => { e.preventDefault(); enviar(pin) }} className="entra" style={{ marginTop: 'auto', paddingTop: 12 }}>
             <button type="button" className="pulsable" style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--gris)', fontSize: 16, minHeight: 44 }}
               onClick={() => { setPidiendoPin(false); setPin(''); setError('') }}><Icono nombre="atras" tam={20} /> Volver</button>
             <h2 style={{ fontSize: 22, fontWeight: 650, margin: '8px 0 0' }}>Ingresa tu PIN</h2>
@@ -109,10 +109,6 @@ export default function Entrada() {
             </div>
           </form>
         )}
-      </div>
     </div>
   )
 }
-const perfil = { display: 'flex', alignItems: 'center', gap: 14, padding: 16, borderRadius: 'var(--r-tj)', fontSize: 18.5, fontWeight: 600, width: '100%', textAlign: 'left' }
-const icPerfil = { width: 48, height: 48, borderRadius: 15, display: 'grid', placeItems: 'center', flex: 'none' }
-const small = { display: 'block', fontSize: 15.5, fontWeight: 450, marginTop: 2 }
