@@ -268,3 +268,8 @@ html.dark .velo { background: rgba(0,0,0,.62); } /* sobre negro, sigue negro (an
 .mosaico.quien small { display: block; font-size: 15px; font-weight: 450; margin-top: 3px; }
 .mosaico.pri.quien small { color: #DDF4F8; }
 .mosaico .ic.inicial { width: 56px; height: 56px; border-radius: 50%; font-size: 22px; font-weight: 650; }
+
+/* «Te alcanza para…»: una línea en el iPhone 7 y el 17 Pro (medido); solo con el zoom de pantalla (< 340 px) puede pasar a dos */
+.frase-alcance { font-size: clamp(17px, 4.9vw, 19px); letter-spacing: -.01em; white-space: nowrap; min-width: 0; line-height: 1.3; }
+.frase-alcance .gris { font-weight: 500; } .frase-alcance b { font-weight: 680; }
+@media (max-width: 339px) { .frase-alcance { white-space: normal; } }

@@ -3,7 +3,7 @@ import { getTransactions, guardarToken, tokenGuardado } from '../services/api'
 import { conectar, desconectar } from '../services/socket'
 import { aNumero } from '../lib/dinero'
 import { diaDe, hoyLima } from '../lib/lima'
-import { alcance } from '../lib/alcance'
+import { alcanceMartha } from '../lib/alcance'
 
 const AppContext = createContext(null)
 export const useApp = () => {
@@ -40,7 +40,7 @@ export function derivar(movs, hoy = hoyLima()) {
   }
   const r2 = (n) => Math.round(n * 100) / 100
   saldo = r2(saldo)
-  return { saldo, depositado: r2(depositado), gastado: r2(gastado), viajesMes, ultimoDeposito, ultimoViaje, hoy, alcance: alcance(saldo, viajes, hoy) }
+  return { saldo, depositado: r2(depositado), gastado: r2(gastado), viajesMes, ultimoDeposito, ultimoViaje, hoy, alcance: alcanceMartha(saldo, viajes, hoy) }
 }
 
 export const AppProvider = ({ children }) => {
