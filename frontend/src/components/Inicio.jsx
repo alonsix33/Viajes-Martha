@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext'
-import { textoAlcance } from '../lib/alcance'
+import { fraseAlcance } from '../lib/alcance'
 import { aNumero } from '../lib/dinero'
 import { diaDe, diaMes, mesAnio, saludo, textoGuardado } from '../lib/lima'
 import { Icono, Monto, Saldo } from './ui'
@@ -98,12 +98,13 @@ function Alcance({ datos }) {
       </div>
     )
   }
-  const texto = textoAlcance(datos.alcance, datos.saldo)
-  if (!texto) return <div style={{ height: 8 }} />
+  const frase = fraseAlcance(datos.alcance, datos.saldo)
+  if (!frase) return <div style={{ height: 8 }} />
+  // Como se lo diría alguien: «Te alcanza para 2 o 3 viajes», con lo que importa en negrita
   return (
-    <div className="tj entra alcance" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '12px 16px', marginBottom: 16 }}>
-      <span className="gris" style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, fontWeight: 500 }}><Icono nombre="taxi" style={{ color: 'var(--t700)' }} />Alcanza para</span>
-      <span style={{ fontSize: 20, fontWeight: 650, letterSpacing: '-.01em', whiteSpace: 'nowrap' }}>{texto}</span>
+    <div className="tj entra alcance" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 16px', marginBottom: 16 }}>
+      <Icono nombre="taxi" style={{ color: 'var(--t700)', flex: 'none' }} />
+      <span className="frase-alcance"><span className="gris">{frase.antes}</span> <b>{frase.fuerte}</b></span>
     </div>
   )
 }
