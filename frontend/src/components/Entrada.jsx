@@ -67,12 +67,12 @@ export default function Entrada() {
   return (
     // Calza en el alto exacto: el turquesa se encoge; con el PIN, el teclado propio queda a la vista
     <div className="entrada pantalla-fija">
-      <div className="turquesa" style={{ flex: 1, minHeight: 0, padding: `calc(${pidiendoPin ? 20 : 48}px + var(--sup-arriba)) 22px 46px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden' }}>
+      <div className="turquesa" style={{ flex: 1, minHeight: 0, margin: 'calc(var(--sup-arriba) + 6px) 14px 0', borderRadius: 30, padding: `${pidiendoPin ? 18 : 40}px 22px ${pidiendoPin ? 22 : 30}px`, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', overflow: 'hidden' }}>
         {!pidiendoPin && <span className="entra" style={{ width: 68, height: 68, borderRadius: 20, background: '#fff', color: 'var(--m3)', display: 'grid', placeItems: 'center', boxShadow: '0 6px 14px -6px rgba(5,40,48,.45)' }}><Icono nombre="taxi" tam={36} peso="fill" /></span>}
         <h1 className="entra entra-2" style={{ fontSize: pidiendoPin ? 30 : 40, fontWeight: 650, letterSpacing: '-.025em', margin: '22px 0 0', lineHeight: 1.05 }}>Taxi Martha</h1>
         {!pidiendoPin && <p className="claro entra entra-3" style={{ fontSize: 18, margin: '8px 0 0' }}>Control de gastos</p>}
       </div>
-      <div style={{ flex: 'none', background: 'var(--fondo)', borderRadius: 'var(--r-hoja) var(--r-hoja) 0 0', marginTop: -24, padding: `${pidiendoPin ? 14 : 24}px 18px calc(${pidiendoPin ? 14 : 30}px + var(--sup-abajo))`, position: 'relative' }}>
+      <div style={{ flex: 'none', background: 'var(--fondo)', padding: `${pidiendoPin ? 14 : 24}px 18px calc(${pidiendoPin ? 14 : 30}px + var(--sup-abajo))`, position: 'relative' }}>
         {!pidiendoPin ? (
           <div className="entra entra-3">
             <button type="button" className="pulsable btn-pri" style={perfil} onClick={() => login('viewer')}>
